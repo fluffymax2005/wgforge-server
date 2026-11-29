@@ -37,10 +37,11 @@ struct CreatePeerRequest {
   std::vector<std::string> allowed_ips;
   std::uint16_t persistent_keepalive = 25;
   std::optional<std::string> description;
+  std::optional<std::string> expires_at;
 
   [[nodiscard("Query neccesity should not be ignored")]]
   bool requiresQuery() const noexcept {
-	return endpoint || iface;
+	return endpoint || iface || expires_at || description;
   }
 };
 

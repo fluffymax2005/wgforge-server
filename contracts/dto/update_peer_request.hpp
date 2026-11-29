@@ -43,6 +43,7 @@ struct UpdatePeerRequest {
   std::optional<std::string> expired_at;
   std::optional<std::vector<std::string>> add_allowedips;
   std::optional<std::vector<std::string>> remove_allowedips;
+  std::optional<std::string> expires_at;
 
   UpdatePeerRequest() = default;
 
@@ -51,7 +52,7 @@ struct UpdatePeerRequest {
   [[nodiscard("Peer update necessity should not be ignored")]]
   bool requiresQuery() const noexcept {
 	return endpoint || iface || preshared_key || status || description || persistent_keepalive ||
-	       add_allowedips || remove_allowedips || expired_at;
+	       add_allowedips || remove_allowedips || expires_at;
   }
 };
 

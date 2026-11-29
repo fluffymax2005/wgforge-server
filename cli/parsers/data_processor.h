@@ -34,6 +34,7 @@ class DataProcessor : public IDataProcessor {
 public:
   virtual std::string peersToString(const std::vector<Peer>& peers, Display display,
                                     bool short_keys) const override;
+  virtual std::string createdPeerToString(const CreatePeerResponse& peer) const override;
   virtual std::string rotatedPeerKeyToString(const RotatePeerPublicKeyResponse& res) const override;
   virtual std::string interfaceToString(const InterfaceConfig& iface/*,
                                         Display display*/) const override;

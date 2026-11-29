@@ -128,7 +128,7 @@ CreatePeerResponse PeerApi::create(const CreatePeerRequest& req) {
   if (res.status == static_cast<int>(http::status::internal_server_error))
 	throw std::runtime_error("Internal server error occured while processing request");
 
-  return json::value_to<CreatePeerResponse>(json::parse(http_req.body));
+  return json::value_to<CreatePeerResponse>(json::parse(res.body));
 }
 
 void PeerApi::update(const UpdatePeerRequest& req) {

@@ -25,6 +25,8 @@
 #include <string>
 #include <unordered_map>
 
+#include "create_peer_request.hpp"
+
 namespace WgForge {
 
 CliApp::CliApp(std::shared_ptr<CliController> cli_controller, std::ostream& os)
@@ -63,19 +65,30 @@ void CliApp::setupOptions() {
   auto* cmd_peers = app_.add_subcommand("peers", "Display all peers");
   auto peer_all_req = std::make_shared<GetAllPeerRequest>();
 
-#ifdef WGFORGE_CLI_WINDOWS
+#ifndef WGFORGE_CLI_LINUX
   constexpr auto ENDPOINT_DESCRIPTION =
       "Endpoint to send request to (for example, mydns.com:1111).";
 #else
   constexpr auto ENDPOINT_DESCRIPTION =
       "Endpoint to send request to (for example, mydns.com:1111). Overrides "
       "interface option anyway";
+  constexpr auto IFACE_DESCRIPTION =
+      "Interface name (for example, wg0). Overrides --endpoint option (if presented) anyway. "
+      "Execute locally on server. Note: requires root priviliges or user being added into "
+      "\"wgforge\" group";
 #endif
 
-#ifndef WGFORGE_CLI_WINDOWS
-  cmd_peers->add_option("-i,--interface", peer_all_req->iface, "Interface name (for example, wg0)");
+#ifdef WGFORGE_CLI_LINUX
+  cmd_peers->add_option("-i,--interface", peer_all_req->iface, IFACE_DESCRIPTION);
 #endif
-  cmd_peers->add_option("-e,--endpoint", peer_all_req->endpoint, ENDPOINT_DESCRIPTION);
+  cmd_peers
+      ->add_option("-e,--endpoint", peer_all_req->endpoint, ENDPOINT_DESCRIPTION)
+#ifndef WGFORGE_CLI_LINUX
+      ->required();
+#else
+      ;
+#endif
+
   cmd_peers->add_flag("-s,--short-keys", peer_all_req->short_keys,
                       "Short key representation (for example, A1G5....FGA=)");
   cmd_peers
@@ -97,12 +110,16 @@ void CliApp::setupOptions() {
 
   auto peer_req = std::make_shared<GetPeerRequest>();
   cmd_peer->add_option("-p,--public-key", peer_req->public_key, "Peer's public key");
-  cmd_peer->add_option("-e,--endpoint", peer_req->endpoint, ENDPOINT_DESCRIPTION);
+  cmd_peer
+      ->add_option("-e,--endpoint", peer_req->endpoint, ENDPOINT_DESCRIPTION)
+#ifndef WGFORGE_CLI_LINUX
+      ->required();
+#else
+      ;
+  cmd_peer->add_option("-i,--interface", peer_req->iface, IFACE_DESCRIPTION);
+#endif
   cmd_peer->add_flag("-s,--short-keys", peer_req->short_keys,
                      "Short key representation (for example, A1G5....FGA=)");
-#ifndef WGFORGE_CLI_WINDOWS
-  cmd_peer->add_option("-i,--interface", peer_req->iface, "Interface name");
-#endif
   cmd_peer->add_option("-c,--columns", peer_req->cols, "Columns to display")->delimiter(',');
   cmd_peer->add_option("-d,--display", peer_req->display, "Display type")
       ->transform(CLI::CheckedTransformer(display_map, CLI::ignore_case));
@@ -111,6 +128,37 @@ void CliApp::setupOptions() {
 	if (cmd_peer->get_subcommands().empty())
 	  cli_controller_->getPeer(*peer_req);
   });
+
+  // CMD: peer create
+
+  auto* cmd_peer_create = cmd_peer->add_subcommand("create", "Create new peer");
+  auto create_peer_req = std::make_shared<CreatePeerRequest>();
+
+  cmd_peer_create->add_option("-g,--generate-preshared-key",
+                              create_peer_req->generate_preshared_key,
+                              "Whether to generate preshared key. Default: true");
+  cmd_peer_create->add_option("-p,--persistent_keepalive", create_peer_req->persistent_keepalive,
+                              "Peersistent keepalive (secs). Default: 25");
+  cmd_peer_create
+      ->add_option("-d, --description", create_peer_req->description, "Peer's description")
+      ->required();
+  cmd_peer_create->add_option("--expires-at", create_peer_req->expires_at,
+                              "ISO 8601 timestamp after which peer's session expires");
+  cmd_peer_create
+      ->add_option("-a, --allowed-ips", create_peer_req->allowed_ips,
+	               "List of allowed ips peer would have access to")
+      ->required();
+  cmd_peer_create
+      ->add_option("-e,--endpoint", create_peer_req->endpoint, ENDPOINT_DESCRIPTION)
+#ifndef WGFORGE_CLI_LINUX
+      ->required();
+#else
+      ;
+  cmd_peer_create->add_option("-i, --interface", create_peer_req->iface, IFACE_DESCRIPTION);
+#endif
+
+  cmd_peer_create->callback(
+      [this, create_peer_req] { cli_controller_->createPeer(*create_peer_req); });
 
   // CMD: peer config
 
@@ -122,9 +170,12 @@ void CliApp::setupOptions() {
   cmd_peer_config->add_option(
       "-e,--endpoint", config_req->endpoint,
       "Endpoint to send request to (for example, mydns.com:1111). Overrides "
-      "interface option anyway");
-#ifndef WGFORGE_CLI_WINDOWS
-  cmd_peer_config->add_option("-i,--interface", config_req->iface, "Interface name");
+      "interface option anyway")
+#ifdef WGFORGE_CLI_LINUX
+      ;
+  cmd_peer_config->add_option("-i,--interface", config_req->iface, IFACE_DESCRIPTION);
+#else
+  ->required();
 #endif
   cmd_peer_config->add_option("--public-endpoint", config_req->public_endpoint,
                               ENDPOINT_DESCRIPTION);
@@ -140,10 +191,14 @@ void CliApp::setupOptions() {
 
   cmd_peer_rotate->add_option("-p,--public-key", rotate_req->old_key,
                               "Peer's current (old) public key");
-  cmd_peer_rotate->add_option("-e,--endpoint", rotate_req->endpoint, ENDPOINT_DESCRIPTION);
-#ifndef WGFORGE_CLI_WINDOWS
-  cmd_peer_rotate->add_option("-i,--interface", rotate_req->iface, "Interface name");
+  cmd_peer_rotate->add_option("-e,--endpoint", rotate_req->endpoint, ENDPOINT_DESCRIPTION)
+#ifdef WGFORGE_CLI_LINUX
+      ;
+  cmd_peer_rotate->add_option("-i,--interface", rotate_req->iface, IFACE_DESCRIPTION);
+#else
+  ->required();
 #endif
+
 
   cmd_peer_rotate->callback(
       [this, rotate_req] { cli_controller_->rotatePeerPublicKey(*rotate_req); });
@@ -152,10 +207,14 @@ void CliApp::setupOptions() {
 
   auto cmd_peer_del = cmd_peer->add_subcommand("delete", "Delete peer");
   auto del_req = std::make_shared<DeletePeerRequest>();
-  cmd_peer_del->add_option("-e,--endpoint", del_req->endpoint, ENDPOINT_DESCRIPTION);
+
   cmd_peer_del->add_option("-p,--public-key", del_req->public_key, "Peer's public key");
-#ifndef WGFORGE_CLI_WINDOWS
+  cmd_peer_del->add_option("-e,--endpoint", del_req->endpoint, ENDPOINT_DESCRIPTION)
+#ifdef WGFORGE_CLI_LINUX
+      ;
   cmd_peer_del->add_option("-i,--interface", del_req->iface, "Interface name");
+#else
+  ->required();
 #endif
 
   cmd_peer_del->callback([this, del_req] { cli_controller_->deletePeer(*del_req); });
@@ -165,9 +224,12 @@ void CliApp::setupOptions() {
   auto cmd_peer_upd = cmd_peer->add_subcommand("update", "Update peer");
   auto upd_req = std::make_shared<UpdatePeerRequest>();
   cmd_peer_upd->add_option("-p,--public-key", upd_req->public_key, "Peer's public key");
-  cmd_peer_upd->add_option("-e,--endpoint", upd_req->endpoint, ENDPOINT_DESCRIPTION);
-#ifndef WGFORGE_CLI_WINDOWS
-  cmd_peer_upd->add_option("-i,--interface", upd_req->iface, "Interface name");
+  cmd_peer_upd->add_option("-e,--endpoint", upd_req->endpoint, ENDPOINT_DESCRIPTION)
+#ifdef WGFORGE_CLI_LINUX
+      ;
+  cmd_peer_upd->add_option("-i,--interface", upd_req->iface, IFACE_DESCRIPTION);
+#else
+  ->required();
 #endif
   cmd_peer_upd->add_option("--preshared-key", upd_req->preshared_key,
                            "Peer's preshared key to change to");
@@ -179,6 +241,8 @@ void CliApp::setupOptions() {
                            "New accessible subnets for peer");
   cmd_peer_upd->add_option("--remove-allowedip", upd_req->remove_allowedips,
                            "Subnets peer is not allowedip to access to anymore");
+  cmd_peer_upd->add_option("--expires-at", upd_req->expires_at,
+                           "ISO 8601 timestamp after which peer's session expires");
 
   cmd_peer_upd->callback([this, upd_req] { cli_controller_->updatePeer(*upd_req); });
 
@@ -187,10 +251,12 @@ void CliApp::setupOptions() {
   auto cmd_iface = app_.add_subcommand("interface", "Get Wireguard interface configuration");
   cmd_iface->require_subcommand(0, 1);
   auto iface_get_req = std::make_shared<GetInterfaceConfigRequest>();
-#ifndef WGFORGE_CLI_WINDOWS
+
+  cmd_iface->add_option("-e,--endpoint", iface_get_req->endpoint, ENDPOINT_DESCRIPTION);
+#ifdef WGFORGE_CLI_LINUX
   cmd_iface->add_option("interface", iface_get_req->iface, "Wireguard interface name");
 #endif
-  cmd_iface->add_option("-e,--endpoint", iface_get_req->endpoint, ENDPOINT_DESCRIPTION);
+
 
   cmd_iface->callback([this, cmd_iface, iface_get_req] {
 	if (cmd_iface->get_subcommands().empty())

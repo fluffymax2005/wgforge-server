@@ -158,10 +158,22 @@ std::string DataProcessor::peersToGrid(const std::vector<Peer>& peers, bool shor
 
 std::string DataProcessor::rotatedPeerKeyToString(const RotatePeerPublicKeyResponse& res) const {
   return std::format(
-      "Newly updated key pair:\n"
+      "Newly updated key pair\n\n"
       "Public key: {}\n"
       "Private key (KEEP it SECRET): {}",
       res.public_key, res.private_key);
+}
+
+std::string DataProcessor::createdPeerToString(const CreatePeerResponse& peer) const {
+  auto str = std::format(
+      "Newly created peer\n\n"
+      "Private key (KEEP SECRET): {}\n"
+      "Public key: {}\n"
+      "Tunnel address: {}\n",
+      peer.private_key, peer.public_key, peer.tunnel_address);
+  if (peer.preshared_key.length())
+	str += std::format("Preshared key: {}", peer.preshared_key);
+  return str;
 }
 
 std::vector<size_t> DataProcessor::calc_col_widths(const std::vector<GridRow>& rows,
