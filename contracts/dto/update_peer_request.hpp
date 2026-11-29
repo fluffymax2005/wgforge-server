@@ -46,7 +46,7 @@ struct UpdatePeerRequest {
 
   UpdatePeerRequest() = default;
 
-  UpdatePeerRequest(const json::object& j);
+  UpdatePeerRequest(const json::object& j, const std::string& public_key);
 
   [[nodiscard("Peer update necessity should not be ignored")]]
   bool requiresQuery() const noexcept {

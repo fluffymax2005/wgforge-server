@@ -29,7 +29,8 @@
 #include <wgpublickey.hpp>
 
 #include "defines.h"
-#include "endpoint_invalid_argument.h"
+#include "endpoint_invalid_argument.hpp"
+#include "ilocalizer.hpp"
 
 namespace WgForge {
 
@@ -39,10 +40,10 @@ struct PeerConfigRequest {
 
   PeerConfigRequest(std::string public_key, std::string public_endpoint = "") {
 	if (!WgPublicKey::validateB64StringKey(public_key))
-	  throw EndpointInvalidArgument("Invalid public key");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
 	if (public_endpoint.length()) {
 	  if (!WgEndpoint::validate(public_endpoint))
-		throw EndpointInvalidArgument("Invalid public endpoint");
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_ENDPOINT);
 	  this->public_endpoint = public_endpoint;
 	}
 

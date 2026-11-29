@@ -1,0 +1,37 @@
+{
+    "methodNotAllowed": "Используемый HTTP метод запрещен",
+    "internalServerError": "Внутренняя ошибка сервера",
+    "badRequestUrl": "Некорректный url запроса",
+
+    "peerNotFound": "Пир не найден",
+    "publicKeyRequired": "Требуется \"publicKey\" в теле",
+    "publicKeyQueryRequired": "Требуется \"publicKey\" в query запроса",
+    "invalidPublicKey": "Некорректный \"publicKey\"",
+    "oldPublicKeyQueryRequired": "Требуется \"oldPublicKey\" в query запроса",
+    "invalidOldPublicKey": "Некорректный \"oldPublicKey\"",
+    "invalidPersistentKeepalive": "Недопустимый perstistent keepalive. Значение должно быть на отрезке [1; 65535]",
+    "invalidAllowedIp": "Некорректный allowed ip",
+    "invalidExpiredAtFormat": "Некорректная временная метка. Она должна быть в формате ISO 8601",
+    "noPeersPresented": "Пиры отсутствуют",
+    "invalidPresharedKey": "Некорректный общий ключ (preshared key)",
+    "invalidPrivateKey": "Некорректный приватный ключ",
+    "invalidPeerStatus": "Недопустимый статус пира",
+    "invalidAddAllowedIp": "Один или более элементов \"addAllowedIps\" некорректны",
+    "invalidRemoveAllowedIp": "Один или более элементов \"removeAllowedIps\" некорректны",
+    "particularAllowedIpNotFound": "{} не найден",
+
+    "invalidListenAddress": "Некорректный адрес прослушивания",
+    "invalidPublicEndpoint": "Некорректный конечная точка сервера",
+    "invalidListenPort": "Недопустимый порт прослушивания. Значение должно быть на отрезке [1; 65535]",
+    "networkCapacityOutOfRange": "Адресное пространство VPN туннеля исчерпано",
+    "allowedIpNotFound": "Allowed ip не найден",
+    "allowedIpNotProvided": "Allowed ip не предоставлен",
+
+    "keyMissing": "{} отсутствует",
+    "valueMustBeString": "Один или более ключей должны быть строкой",
+    "valueMustBeUnsignedInteger": "Один или более ключей должны быть беззнаковыми целым числом",
+    "valueMustBeSignedInteger": "Один или более ключей должны быть целым числом",
+    "valueMustBeBool": "Один или более ключей должны быть булевым значением",
+    "valueMustBeFloat": "Один или более ключей должны быть вещественным числом",
+    "valueMustBeArray": "Один или более ключей должны быть массивом"
+}

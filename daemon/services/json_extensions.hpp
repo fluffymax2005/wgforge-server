@@ -27,7 +27,8 @@
 #include <optional>
 
 #include "defines.h"
-#include "endpoint_invalid_argument.h"
+#include "endpoint_invalid_argument.hpp"
+#include "ilocalizer.hpp"
 
 namespace WgForge {
 
@@ -39,7 +40,7 @@ public:
 	const auto* val = j.if_contains(key);
 	if (val == nullptr) {
 	  if (mandatory)
-		throw EndpointInvalidArgument(std::format("\"{}\" missing", key));
+		throw EndpointInvalidArgument(ServerErrorCode::KEY_MISSING, key.data());
 	  return std::nullopt;
 	}
 
@@ -47,8 +48,7 @@ public:
 	  if (mandatory) {
 		if (val->is_string())
 		  return val->as_string();
-		else
-		  throw EndpointInvalidArgument(std::format("\"{}\" must be a string", key));
+		throw EndpointInvalidArgument(ServerErrorCode::VALUE_MUST_BE_STRING, key.data());
 	  }
 	  if (val->is_string())
 		return val->as_string();
@@ -57,8 +57,7 @@ public:
 	  if (mandatory) {
 		if (val->is_uint64())
 		  return val->as_uint64();
-		else
-		  throw EndpointInvalidArgument(std::format("\"{}\" must be a unsigned integer", key));
+		throw EndpointInvalidArgument(ServerErrorCode::VALUE_MUST_BE_UNSIGNED_INTEGER, key.data());
 	  }
 	  if (val->is_uint64())
 		return val->as_uint64();
@@ -67,8 +66,7 @@ public:
 	  if (mandatory) {
 		if (val->is_int64())
 		  return val->as_int64();
-		else
-		  throw EndpointInvalidArgument(std::format("\"{}\" must be a integer", key));
+		throw EndpointInvalidArgument(ServerErrorCode::VALUE_MUST_BE_SIGNED_INTEGER, key.data());
 	  }
 	  if (val->is_int64())
 		return val->as_int64();
@@ -77,8 +75,7 @@ public:
 	  if (mandatory) {
 		if (val->is_bool())
 		  return val->as_bool();
-		else
-		  throw EndpointInvalidArgument(std::format("\"{}\" must be a bool", key));
+		throw EndpointInvalidArgument(ServerErrorCode::VALUE_MUST_BE_BOOL, key.data());
 	  }
 	  if (val->is_bool())
 		return val->as_bool();
@@ -87,8 +84,7 @@ public:
 	  if (mandatory) {
 		if (val->is_double())
 		  return val->as_double();
-		else
-		  throw EndpointInvalidArgument(std::format("\"{}\" must be a bool", key));
+		throw EndpointInvalidArgument(ServerErrorCode::VALUE_MUST_BE_FLOAT, key.data());
 	  }
 	  if (val->is_double())
 		return val->as_double();
@@ -97,8 +93,7 @@ public:
 	  if (mandatory) {
 		if (val->is_array())
 		  return val->as_array();
-		else
-		  throw EndpointInvalidArgument(std::format("\"{}\" must be a array", key));
+		throw EndpointInvalidArgument(ServerErrorCode::VALUE_MUST_BE_ARRAY, key.data());
 	  }
 	  if (val->is_array())
 		return val->as_array();

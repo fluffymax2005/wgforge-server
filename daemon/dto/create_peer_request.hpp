@@ -31,7 +31,8 @@
 #include <vector>
 
 #include "defines.h"
-#include "endpoint_invalid_argument.h"
+#include "endpoint_invalid_argument.hpp"
+#include "ilocalizer.hpp"
 #include "json_extensions.hpp"
 #include "wgforge.h"
 
@@ -49,7 +50,7 @@ struct CreatePeerRequest {
 
 	auto keepalive = JsonExtensions::get_optional_field<int64_t>(o, "persistentKeepalive").value();
 	if (keepalive <= 0 || keepalive > std::numeric_limits<uint16_t>::max())
-	  throw EndpointInvalidArgument("persistentKeepalive must be in range [1; 65535]");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PERSISTENT_KEEPALIVE);
 	persistent_keepalive = keepalive;
 
 	auto ips = JsonExtensions::get_optional_field<json::array>(o, "allowedIps").value();
@@ -62,9 +63,9 @@ struct CreatePeerRequest {
 		  throw std::invalid_argument("");
 		allowed_ips.emplace_back(std::move(ip));
 	  } catch (const boost::system::system_error&) {
-		throw EndpointInvalidArgument(std::format("Invalid allowed ip at position: {}", i));
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP);
 	  } catch (const std::invalid_argument&) {
-		throw EndpointInvalidArgument(std::format("Invalid allowed ip at position: {}", i));
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP);
 	  }
 	}
 
@@ -74,7 +75,7 @@ struct CreatePeerRequest {
 		validateIso8601Strptime(expired_opt.value().data());
 		expired_at = expired_at.value();
 	  } catch (const std::invalid_argument& e) {
-		throw EndpointInvalidArgument(e.what());
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_EXPIRED_AT_FORMAT);
 	  } catch (const std::exception& e) {
 		throw e;
 	  }

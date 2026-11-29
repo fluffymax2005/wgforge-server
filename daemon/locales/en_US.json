@@ -1,0 +1,37 @@
+{
+    "methodNotAllowed": "Method is not allowed",
+    "internalServerError": "Internal Server Error",
+    "badRequestUrl": "Invalid request url",
+
+    "peerNotFound": "Peer not found",
+    "publicKeyRequired": "\"publicKey\" required in body",
+    "publicKeyQueryRequired": "\"publicKey\" required in query",
+    "invalidPublicKey": "Invalid \"publicKey\"",
+    "oldPublicKeyQueryRequired": "\"oldPublicKey\" required in query",
+    "invalidOldPublicKey": "Invalid \"oldPublicKey\"",
+    "invalidPersistentKeepalive": "Invalid perstistent keepalive. Must be in range [1; 65535]",
+    "invalidAllowedIp": "Malformed allowed ip",
+    "invalidExpiredAtFormat": "Invalid timestamp. Provide it according to ISO 8601",
+    "noPeersPresented": "No peers presented",
+    "invalidPresharedKey": "Invalid preshared key",
+    "invalidPeerStatus": "Peer status is out range",
+    "invalidAddAllowedIp": "One or more elements of \"addAllowedIps\" are invalid",
+    "invalidRemoveAllowedIp": "One or more elements of \"removeAllowedIps\" are invalid",
+    "particularAllowedIpNotFound": "{} not found",
+
+    "invalidPrivateKey": "Invalid private key",
+    "invalidListenAddress": "Invalid listen address",
+    "invalidPublicEndpoint": "Invalid public endpoint",
+    "invalidListenPort": "Invalid listen port. It must be in range [1; 65535]",
+    "networkCapacityOutOfRange": "The tunnel network capacity is exhausted",
+    "allowedIpNotFound": "Allowed ip not found",
+    "allowedIpNotProvided": "No allowed ip is provided",
+
+    "keyMissing": "{} missing",
+    "valueMustBeString": "One or more key values must be string",
+    "valueMustBeUnsignedInteger": "One or more key values must be unsigned integer",
+    "valueMustBeSignedInteger": "One or more key values must be signed integer",
+    "valueMustBeBool": "One or more key values must be boolean",
+    "valueMustBeFloat": "One or more key values must be float",
+    "valueMustBeArray": "One or more key values must be array"
+}

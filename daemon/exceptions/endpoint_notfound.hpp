@@ -1,5 +1,5 @@
 /*
- * endpoint_invalid_argument.h
+ * endpoint_notfound.hpp
  * wgforge-server — Backend to manage Wireguard
  * Copyright (C) 2026  Ledovskiy Maksim aka fluffymax2005
  * <santech_montage@mail.ru>
@@ -20,20 +20,27 @@
  * License along with wgforge-server. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef WGFORGE_ENDPOINT_INVALID_ARGUMENT_H
-#define WGFORGE_ENDPOINT_INVALID_ARGUMENT_H
+#ifndef WGFORGE_ENDPOINT_NOTFOUND_HPP
+#define WGFORGE_ENDPOINT_NOTFOUND_HPP
 
 #include <stdexcept>
+#include <string_view>
+
+#include "ilocalizer.hpp"
 
 namespace WgForge {
 
-class EndpointInvalidArgument : public std::invalid_argument {
+class EndpointNotFound : public std::invalid_argument {
 public:
-  EndpointInvalidArgument(const std::string& msg) : std::invalid_argument(msg) {}
+  EndpointNotFound(ServerErrorCode code, std::string msg = "")
+      : std::invalid_argument(std::move(msg)), code_(code) {}
 
-  EndpointInvalidArgument(const char* msg) : std::invalid_argument(msg) {}
+  ServerErrorCode code() const noexcept { return code_; }
+
+private:
+  ServerErrorCode code_;
 };
 
-} // namespace WgForge
+}  // namespace WgForge
 
-#endif // WGFORGE_ENDPOINT_INVALID_ARGUMENT_H
+#endif  // WGFORGE_ENDPOINT_NOTFOUND_HPP

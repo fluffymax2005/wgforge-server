@@ -27,6 +27,11 @@
   #define WGFORGE_SERVER_STRING "wgforge-server"
 #endif
 
+// Define Debugging
+#ifndef WGFORGE_DEBUG
+  #define WGFORGE_DEBUG
+#endif
+
 #include <libeconf.h>
 #include <wgforge.h>
 

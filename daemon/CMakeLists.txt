@@ -35,6 +35,8 @@ find_package(wgcpp REQUIRED)
 find_package(fmt REQUIRED)
 find_package(spdlog REQUIRED)
 
+include(GNUInstallDirs)
+
 add_executable(${WGFORGE_SERVER_NAME}
     entrypoint/main.cpp
     entrypoint/initializer.cpp
@@ -54,7 +56,9 @@ add_executable(${WGFORGE_SERVER_NAME}
     services/peer_service.cpp
     services/wireguard_interface_service.cpp
     services/peer_expiry_scheduler.cpp
+    services/json_localizer.cpp
 )
+
 
 target_include_directories(${WGFORGE_SERVER_NAME}
     PRIVATE
@@ -68,6 +72,15 @@ target_include_directories(${WGFORGE_SERVER_NAME}
         dto/
         services/
         /usr/include/libnl3/
+)
+
+# Locales
+target_compile_definitions(${WGFORGE_SERVER_NAME}
+    PRIVATE
+        LOCALES_DIR="${CMAKE_INSTALL_FULL_DATADIR}/${PROJECT_NAME}/locales"
+)
+install(DIRECTORY locales/
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/locales
 )
 
 # Add Boost.DI (boost-ext library)
@@ -94,7 +107,7 @@ target_link_libraries(${PROJECT_NAME}
 
 target_compile_definitions(${WGFORGE_SERVER_NAME}
     PRIVATE
-    WGFORGE_SERVER_STRING="${WGFORGE_SERVER_NAME}"
+        WGFORGE_SERVER_STRING="${WGFORGE_SERVER_NAME}"
 )
 
 install(TARGETS ${WGFORGE_SERVER_NAME}

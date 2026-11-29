@@ -27,6 +27,7 @@
 
 #include "defines.h"
 #include "iexceptionhandle.h"
+#include "ilocalizer.hpp"
 #include "ilogger.h"
 #include "ipeerservice.h"
 
@@ -34,7 +35,8 @@ namespace WgForge {
 
 class PeerController : IExceptionHandle {
 public:
-  PeerController(std::shared_ptr<IPeerServiceAsync> peer_service, std::shared_ptr<ILogger> logger);
+  PeerController(std::shared_ptr<IPeerServiceAsync> peer_service, std::shared_ptr<ILogger> logger,
+                 std::shared_ptr<ILocalizer> localizer);
 
   void getPeer(RequestConstRef req, ResponseRef res);
   void getAllPeers(RequestConstRef req, ResponseRef res);
@@ -48,6 +50,7 @@ public:
 private:
   std::shared_ptr<IPeerServiceAsync> peer_service_;
   std::shared_ptr<ILogger> logger_;
+  std::shared_ptr<ILocalizer> localizer_;
 
   virtual void handleException(std::exception_ptr ep, RequestConstRef req,
                                ResponseRef res) override;

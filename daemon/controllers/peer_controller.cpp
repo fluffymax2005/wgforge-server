@@ -25,26 +25,33 @@
 #include <boost/url/decode.hpp>
 #include <boost/url/parse.hpp>
 
-#include "endpoint_notfound.h"
-#include "endpoint_runtime_error.h"
+#include "endpoint_invalid_argument.hpp"
+#include "endpoint_notfound.hpp"
+#include "endpoint_runtime_error.hpp"
 #include "ipeerservice.h"
 
 namespace WgForge {
 
 PeerController::PeerController(std::shared_ptr<IPeerServiceAsync> peer_service,
-                               std::shared_ptr<ILogger> logger) {
+                               std::shared_ptr<ILogger> logger,
+                               std::shared_ptr<ILocalizer> localizer) {
   if (peer_service == nullptr)
 	throw std::invalid_argument("Peer service is nullptr");
   if (logger == nullptr)
 	throw std::invalid_argument("Logger is nullptr");
+  if (localizer == nullptr)
+	throw std::invalid_argument("Localizer is nullptr");
+
   peer_service_ = std::move(peer_service);
   logger_ = std::move(logger);
+  localizer_ = std::move(localizer);
 }
 
 void PeerController::getPeer(RequestConstRef req, ResponseRef res) {
   if (req.method() != http::verb::get) {
 	res.result(http::status::method_not_allowed);
-	res.body() = "Only GET";
+	res.body() = localizer_->getServerErrorMessage(ServerErrorCode::METHOD_NOT_ALLOWED,
+	                                               req[http::field::accept_language]);
 	res.prepare_payload();
 	return;
   }
@@ -53,28 +60,25 @@ void PeerController::getPeer(RequestConstRef req, ResponseRef res) {
   try {
 	const auto& target = req.target();
 	auto r = boost::urls::parse_origin_form(target);
-	if (!r.has_value()) {
-	  throw EndpointInvalidArgument(
-	      "Failed to parse request. Check whether "
-	      "public key is used via query");
-	}
+	if (!r.has_value())
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 
 	auto url = *r;
 	boost::urls::params_encoded_view params = url.encoded_params();
 	auto key_it = params.find("publicKey");
 	if (key_it == params.end())
-	  throw EndpointInvalidArgument("\"publicKey\" not provided");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 
 	std::string public_key = boost::urls::decode(key_it->value).value();
 	logger_->warn(std::format("Getting peer's record. Public key: {}", public_key));
 	if (!WgKey::validateB64StringKey(public_key)) {
 	  logger_->error(std::format("Invalid public key \"{}\"", public_key));
-	  throw EndpointInvalidArgument("Invalid \"publicKey\"");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
 	}
 
 	auto peer = peer_service_->getPeerByPublicKey(public_key).get();
 	if (!peer.has_value())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	logger_->info(std::format("Got peer's record. Public key: {}", public_key));
 
@@ -109,7 +113,7 @@ void PeerController::getAllPeers(RequestConstRef req, ResponseRef res) {
 	auto peers_opt = peer_service_->getAllAsync().get();
 	if (!peers_opt.has_value()) {
 	  logger_->error("No peers presented for provided configuration");
-	  throw EndpointNotFound("Peers not presented");
+	  throw EndpointNotFound(ServerErrorCode::NO_PEERS_PRESENTED);
 	}
 
 	j["peers"] = json::value_from(std::move(peers_opt.value()));
@@ -170,28 +174,26 @@ void PeerController::deletePeer(RequestConstRef req, ResponseRef res) {
 	const auto& target = req.target();
 	auto r = boost::urls::parse_origin_form(target);
 	if (!r.has_value()) {
-	  throw EndpointInvalidArgument(
-	      "Failed to parse request. Check whether "
-	      "public key is used via query");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 	}
 
 	auto url = *r;
 	boost::urls::params_encoded_view params = url.encoded_params();
 	auto key_it = params.find("publicKey");
 	if (key_it == params.end())
-	  throw EndpointInvalidArgument("\"publicKey\" not provided");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 
 	std::string public_key = boost::urls::decode(key_it->value).value();
 	logger_->warn(std::format("Soft deleting peer requested. Public key: {}", public_key));
 	if (!WgKey::validateB64StringKey(public_key)) {
 	  logger_->error(std::format("Invalid peer key. Public key: {}", public_key));
-	  throw EndpointInvalidArgument("Invalid \"publicKey\"");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
 	}
 
 	auto peer = peer_service_->getPeerByPublicKey(public_key).get();
 	if (!peer.has_value()) {
 	  logger_->error(std::format("Peer not presented. Public key: {}", public_key));
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 	}
 	peer_service_->softDeleteAsync(peer.value().id);
 
@@ -220,26 +222,24 @@ void PeerController::updatePeer(RequestConstRef req, ResponseRef res) {
 	const auto& target = req.target();
 	auto r = boost::urls::parse_origin_form(target);
 	if (!r.has_value()) {
-	  throw EndpointInvalidArgument(
-	      "Failed to parse request. Check whether "
-	      "public key is used via query");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 	}
 
 	auto url = *r;
 	boost::urls::params_encoded_view params = url.encoded_params();
 	auto key_it = params.find("publicKey");
 	if (key_it == params.end())
-	  throw EndpointInvalidArgument("\"publicKey\" not provided");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 
 	std::string public_key = boost::urls::decode(key_it->value).value();
 	logger_->warn(std::format("Peer update requested. Public key: {}", public_key));
 	if (!WgKey::validateB64StringKey(public_key)) {
 	  logger_->error(std::format("Invalid public key. Public key: {}", public_key));
-	  throw EndpointInvalidArgument("Invalid \"publicKey\"");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
 	}
 
 	auto j = json::parse(req.body()).as_object();
-	peer_service_->updateAsync(j).get();
+	peer_service_->updateAsync(UpdatePeerRequest(j, public_key)).get();
 
 	logger_->info(std::format("Peer updated. Public key: {}", public_key));
 
@@ -266,22 +266,20 @@ void PeerController::rotatePeerKey(RequestConstRef req, ResponseRef res) {
 	const auto& target = req.target();
 	auto r = boost::urls::parse_origin_form(target);
 	if (!r.has_value()) {
-	  throw EndpointInvalidArgument(
-	      "Failed to parse request. Check whether "
-	      "public key is used via query");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 	}
 
 	auto url = *r;
 	boost::urls::params_encoded_view params = url.encoded_params();
 	auto old_key_it = params.find("oldPublicKey");
 	if (old_key_it == params.end())
-	  throw EndpointInvalidArgument("\"oldPublicKey\" not provided");
+	  throw EndpointInvalidArgument(ServerErrorCode::OLD_PUBLIC_KEY_QUERY_REQUIRED);
 
 	std::string old_key = boost::urls::decode(old_key_it->value).value();
 	logger_->warn(std::format("Rotating peer's key requested. Public key: {}", old_key));
 	if (!WgPublicKey::validateB64StringKey(old_key)) {
 	  logger_->error(std::format("Invalid old public key. Public key: {}", old_key));
-	  throw EndpointInvalidArgument("Invalid \"oldPublicKey\"");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_OLD_PUBLIC_KEY);
 	}
 
 	auto result =
@@ -315,22 +313,20 @@ void PeerController::getPeersConfig(RequestConstRef req, ResponseRef res) {
 	const auto& target = req.target();
 	auto r = boost::urls::parse_origin_form(target);
 	if (!r.has_value()) {
-	  throw EndpointInvalidArgument(
-	      "Failed to parse request. Check whether "
-	      "public key is used via query");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 	}
 
 	auto url = *r;
 	boost::urls::params_encoded_view params = url.encoded_params();
 	auto key_it = params.find("publicKey");
 	if (key_it == params.end())
-	  throw EndpointInvalidArgument("\"publicKey\" not provided");
+	  throw EndpointInvalidArgument(ServerErrorCode::PUBLIC_KEY_QUERY_REQUIRED);
 
 	std::string public_key = boost::urls::decode(key_it->value).value();
 	logger_->info(std::format("Fetching peer's config. Public key: {}", public_key));
 	if (!WgPublicKey::validateB64StringKey(public_key)) {
 	  logger_->error(std::format("Invalid public key. Public key: {}", public_key));
-	  throw EndpointInvalidArgument("Invalid \"publicKey\"");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
 	}
 
 
@@ -363,16 +359,16 @@ void PeerController::handleException(std::exception_ptr ep, RequestConstRef req,
 	  std::rethrow_exception(ep);
   } catch (const EndpointInvalidArgument& e) {
 	json::object j;
-	j["error"] = e.what();
+	j["error"] =
+	    localizer_->getServerErrorMessage(e.code(), req[http::field::accept_language], e.what());
 	res.result(http::status::bad_request);
 	res.set(http::field::content_type, "application/json");
 	res.body() = json::serialize(j);
   } catch (const boost::system::system_error& e) {
-	json::object j;
-	j["error"] = e.what();
-	res.result(http::status::bad_request);
+	logger_->critical(
+	    std::format("Unexpected error. Code: {}. What: {}", e.code().value(), e.what()));
+	res.result(http::status::internal_server_error);
 	res.set(http::field::content_type, "application/json");
-	res.body() = json::serialize(j);
   } catch (const std::runtime_error& e) {
 	auto path = std::string(req.target());
 	auto method = std::string(req.method_string());
@@ -380,11 +376,12 @@ void PeerController::handleException(std::exception_ptr ep, RequestConstRef req,
 
 	res.result(http::status::internal_server_error);
   } catch (const EndpointNotFound& e) {
-	json::object o;
-	o["error"] = e.what();
+	json::object j;
+	j["error"] =
+	    localizer_->getServerErrorMessage(e.code(), req[http::field::accept_language], e.what());
 	res.result(http::status::not_found);
 	res.set(http::field::content_type, "application/json");
-	res.body() = json::serialize(o);
+	res.body() = json::serialize(j);
   } catch (const std::exception& e) {
 	logger_->error(std::format("Unexpected error: {}", e.what()));
 	res.result(http::status::internal_server_error);

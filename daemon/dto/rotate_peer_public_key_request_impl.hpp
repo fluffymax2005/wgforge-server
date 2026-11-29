@@ -25,7 +25,7 @@
 
 #include <rotate_peer_public_key_request.hpp>
 
-#include "endpoint_invalid_argument.h"
+#include "endpoint_invalid_argument.hpp"
 #include "wgforge.h"
 
 namespace WgForge {
@@ -33,7 +33,7 @@ namespace WgForge {
 inline RotatePeerPublicKeyRequest::RotatePeerPublicKeyRequest(std::string iface,
                                                               std::string old_key) {
   if (!WgPublicKey::validateB64StringKey(old_key))
-	throw EndpointInvalidArgument("Invalid old public key");
+	throw EndpointInvalidArgument(ServerErrorCode::INVALID_OLD_PUBLIC_KEY);
 
   this->old_key = std::move(old_key);
   this->iface = std::move(iface);

@@ -1,5 +1,5 @@
 /*
- * endpoint_runtime_error.h
+ * endpoint_runtime_error.hpp
  * wgforge-server — Backend to manage Wireguard
  * Copyright (C) 2026  Ledovskiy Maksim aka fluffymax2005
  * <santech_montage@mail.ru>
@@ -20,31 +20,36 @@
  * License along with wgforge-server. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef WGFORGE_ENDPOINT_RUNTIME_ERROR_H
-#define WGFORGE_ENDPOINT_RUNTIME_ERROR_H
+#ifndef WGFORGE_ENDPOINT_RUNTIME_ERROR_HPP
+#define WGFORGE_ENDPOINT_RUNTIME_ERROR_HPP
 
 #include <stdexcept>
+
+#include "ilocalizer.hpp"
 
 namespace WgForge {
 
 class EndpointRuntimeError : public std::runtime_error {
 public:
-  EndpointRuntimeError(const std::string& msg, const std::string& endpoint,
-                       const std::string& method)
-      : std::runtime_error(msg), endpoint_uri(endpoint), method(method) {}
+  EndpointRuntimeError(std::string endpoint, std::string method, ServerErrorCode code,
+                       std::string msg = "")
+      : std::runtime_error(std::move(msg))
+      , endpoint_uri_(std::move(endpoint))
+      , method_(std::move(method))
+      , code_(std::move(code)) {}
 
-  EndpointRuntimeError(const char* msg, const char* endpoint, const char* method)
-      : std::runtime_error(msg), endpoint_uri(endpoint), method(method) {}
+  const std::string& uri() const noexcept { return endpoint_uri_; }
 
-  const std::string& getUri() const noexcept { return endpoint_uri; }
+  const std::string& method() const noexcept { return method_; }
 
-  const std::string& getMethod() const noexcept { return method; }
+  ServerErrorCode code() const noexcept { return code_; }
 
 private:
-  std::string endpoint_uri;
-  std::string method;
+  std::string endpoint_uri_;
+  std::string method_;
+  ServerErrorCode code_;
 };
 
 }  // namespace WgForge
 
-#endif  // WGFORGE_ENDPOINT_RUNTIME_ERROR_H
+#endif  // WGFORGE_ENDPOINT_RUNTIME_ERROR_HPP

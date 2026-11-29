@@ -22,7 +22,7 @@
 
 #include "wireguard_interface_controller.h"
 
-#include "endpoint_notfound.h"
+#include "endpoint_notfound.hpp"
 
 namespace WgForge {
 

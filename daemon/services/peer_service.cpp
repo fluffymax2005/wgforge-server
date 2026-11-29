@@ -31,8 +31,8 @@
 #include <wgpresharedkey.hpp>
 #include <wgpublickey.hpp>
 
-#include "endpoint_invalid_argument.h"
-#include "endpoint_notfound.h"
+#include "endpoint_invalid_argument.hpp"
+#include "endpoint_notfound.hpp"
 #include "inetutils.h"
 #include "peer_config_request.hpp"
 #include "wgforge.h"
@@ -169,7 +169,7 @@ std::future<CreatePeerResponse> PeerService::createPeerAsync(const CreatePeerReq
 	      auto tunnel_address =
 	          InetUtils::findFreeClientTunnelCIDR(gateway_address, tunnel_addresses);
 	      if (tunnel_address.empty())
-		    throw EndpointInvalidArgument("Network capacity out of range");
+		    throw EndpointInvalidArgument(ServerErrorCode::NETWORK_CAPACITY_OUT_OF_RANGE);
 
 	      wg_peer.addAllowedIP(WgAllowedIP(tunnel_address));
 	      peer.tunnel_address = std::move(tunnel_address);
@@ -217,7 +217,7 @@ std::future<void> PeerService::updateAsync(const UpdatePeerRequest& req) {
 	odb::transaction t(context_->begin());
 	auto peer_query = context_->query<Peer>(odb::query<Peer>::public_key == copy.public_key);
 	if (peer_query.empty())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 	auto peer = *peer_query.begin();
 
 	if (copy.status)
@@ -231,14 +231,14 @@ std::future<void> PeerService::updateAsync(const UpdatePeerRequest& req) {
 	if (copy.expired_at)
 	  peer.expired_at = std::move(copy.expired_at.value());
 	peer.updated_at = getCurrentUtcTimestamp();
-	context_->persist(peer);
+	context_->update(peer);
 
 	// Remove allowed ips
 	for (const auto allowedip : copy.remove_allowedips.value_or({})) {
 	  auto allowedip_query = context_->query<AllowedIP>(odb::query<AllowedIP>::peer_id == peer.id &&
 	                                                    odb::query<AllowedIP>::cidr == allowedip);
 	  if (allowedip_query.empty())
-		throw EndpointNotFound(std::format("AllowedIP not found: {}", allowedip));
+		throw EndpointNotFound(ServerErrorCode::PARTICULAR_ALLOWED_IP_NOT_FOUND, allowedip);
 
 	  auto ip = *allowedip_query.begin();
 	  if (!ip.deleted_at) {
@@ -277,7 +277,7 @@ std::future<void> PeerService::softDeleteAsync(const Key& key) {
 
 	auto result = context_->query<Peer>(odb::query<Peer>::id == key);
 	if (result.empty())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	auto peer = *result.begin();
 	peer.status = Peer::Status::Suspended;
@@ -306,7 +306,7 @@ std::future<void> PeerService::hardDeleteAsync(const Key& key) {
 
 	auto result = context_->query<Peer>(odb::query<Peer>::id == key);
 	if (result.empty())
-	  throw EndpointNotFound("Peer not found by provided key");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	logger_->warn(std::format("Hard deleting peer with public key initiated: {}",
 	                          (*result.begin()).public_key));
@@ -351,14 +351,14 @@ std::future<std::optional<std::vector<AllowedIP>>> PeerService::getAllAllowedIPs
 
 std::future<void> PeerService::addAllowedIPAsync(const Key& key, std::string_view allowedip) {
   if (!WgAllowedIP::validate(std::string(allowedip)))
-	throw EndpointInvalidArgument("Invalid AllowedIP");
+	throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP);
 
   return std::async(std::launch::async, [this, allowedip, key] -> void {
 	odb::transaction t(context_->begin());
 
 	auto peer_query = context_->query<Peer>(odb::query<Peer>::id == key);
 	if (peer_query.empty())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	logger_->info(std::format("Adding allowed ip \"{}\" for peer with public key initiated: {}",
 	                          allowedip, (*peer_query.begin()).public_key));
@@ -389,10 +389,10 @@ std::future<void> PeerService::addAllowedIPAsync(const Key& key, std::string_vie
 std::future<void> PeerService::addAllowedIPsAsync(const Key& key,
                                                   const std::vector<std::string>& allowedips) {
   if (allowedips.empty())
-	throw EndpointInvalidArgument("No AllowedIPs provided");
+	throw EndpointInvalidArgument(ServerErrorCode::ALLOWED_IP_NOT_PROVIDED);
   for (const auto& allowedip : allowedips) {
 	if (!WgAllowedIP::validate(allowedip.c_str()))
-	  throw EndpointInvalidArgument(std::format("Invalid AllowedIP: {}", allowedip));
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP, allowedip);
   }
 
   return std::async(std::launch::async, [this, allowedips, key] -> void {
@@ -400,7 +400,7 @@ std::future<void> PeerService::addAllowedIPsAsync(const Key& key,
 
 	auto peer_query = context_->query<Peer>(odb::query<Peer>::id == key);
 	if (peer_query.empty())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	auto peer = *peer_query.begin();
 
@@ -434,14 +434,14 @@ std::future<void> PeerService::addAllowedIPsAsync(const Key& key,
 std::future<void> PeerService::softDeleteAllowedIPAsync(const Key& key,
                                                         std::string_view allowedip) {
   if (!WgAllowedIP::validate(std::string(allowedip)))
-	throw EndpointInvalidArgument("Invalid AllowedIP");
+	throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP);
 
   return std::async(std::launch::async, [this, allowedip, key] -> void {
 	odb::transaction t(context_->begin());
 
 	auto peer_query = context_->query<Peer>(odb::query<Peer>::id == key);
 	if (peer_query.empty())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	auto peer = *peer_query.begin();
 
@@ -450,7 +450,7 @@ std::future<void> PeerService::softDeleteAllowedIPAsync(const Key& key,
 
 	auto allowedip_query = context_->query<AllowedIP>(odb::query<AllowedIP>::peer_id == peer.id);
 	if (allowedip_query.empty())
-	  throw EndpointNotFound("AllowedIP not found");
+	  throw EndpointNotFound(ServerErrorCode::ALLOWED_IP_NOT_FOUND);
 	if (peer.status == Peer::Status::Active) {
 	  auto ip = *allowedip_query.begin();
 	  if (!ip.deleted_at) {
@@ -467,10 +467,10 @@ std::future<void> PeerService::softDeleteAllowedIPAsync(const Key& key,
 std::future<void> PeerService::softDeleteAllowedIPsAsync(
     const Key& key, const std::vector<std::string>& allowedips) {
   if (allowedips.empty())
-	throw EndpointInvalidArgument("No AllowedIPs provided");
+	throw EndpointInvalidArgument(ServerErrorCode::ALLOWED_IP_NOT_PROVIDED);
   for (const auto& allowedip : allowedips) {
 	if (!WgAllowedIP::validate(allowedip.data()))
-	  throw EndpointInvalidArgument("Invalid AllowedIP");
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP);
   }
 
   return std::async(std::launch::async, [this, allowedips, key] -> void {
@@ -478,7 +478,7 @@ std::future<void> PeerService::softDeleteAllowedIPsAsync(
 
 	auto peer_query = context_->query<Peer>(odb::query<Peer>::id == key);
 	if (peer_query.empty())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	auto peer = *peer_query.begin();
 
@@ -489,7 +489,7 @@ std::future<void> PeerService::softDeleteAllowedIPsAsync(
 	  auto allowedip_query = context_->query<AllowedIP>(odb::query<AllowedIP>::peer_id == peer.id &&
 	                                                    odb::query<AllowedIP>::cidr == allowedip);
 	  if (allowedip_query.empty())
-		throw EndpointNotFound("AllowedIP not found");
+		throw EndpointNotFound(ServerErrorCode::ALLOWED_IP_NOT_FOUND);
 	  if (peer.status == Peer::Status::Active) {
 		auto ip = *allowedip_query.begin();
 		if (ip.deleted_at) {
@@ -513,7 +513,7 @@ std::future<RotatePeerPublicKeyResponse> PeerService::rotatePublicKeyAsync(
 
 	    auto peer_query = context_->query<Peer>(odb::query<Peer>::public_key == copy.old_key);
 	    if (peer_query.empty())
-	      throw EndpointNotFound("Peer not found");
+	      throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 
 	    auto peer = *peer_query.begin();
 
@@ -543,7 +543,7 @@ std::future<std::string> PeerService::getPeerConfigAsync(const PeerConfigRequest
 	odb::transaction t(context_->begin());
 	auto peer_query = context_->query<Peer>(odb::query<Peer>::public_key == copy.public_key);
 	if (peer_query.empty())
-	  throw EndpointNotFound("Peer not found");
+	  throw EndpointNotFound(ServerErrorCode::PEER_NOT_FOUND);
 	auto peer = *peer_query.begin();
 
 	auto allowedips_query = context_->query<AllowedIP>(odb::query<AllowedIP>::peer_id == peer.id);

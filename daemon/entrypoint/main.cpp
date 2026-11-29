@@ -38,6 +38,7 @@
 #include "ilogger.h"
 #include "initializer.h"
 #include "ipeerservice.h"
+#include "json_localizer.h"
 #include "peer_controller.h"
 #include "peer_expiry_scheduler.h"
 #include "peer_service.h"
@@ -167,6 +168,16 @@ int main(int argc, char* argv[]) {
 
 	    di::bind<WgForge::IPeerServiceAsync>().to<WgForge::PeerService>(),
 	    di::bind<WgForge::IInterfaceService>().to<WgForge::WireguardInterfaceService>(),
+	    di::bind<WgForge::ILocalizer>().to([spd_logger]() -> std::shared_ptr<WgForge::ILocalizer> {
+	      namespace fs = std::filesystem;
+
+	      fs::path locales_path = LOCALES_DIR;
+#ifdef WGFORGE_DEBUG
+	      if (!fs::exists(locales_path) && fs::exists("./locales"))
+		    locales_path = "./locales";
+#endif
+	      return std::make_shared<WgForge::JsonLocalizer>(locales_path, spd_logger);
+	    }),
 
 	    // Controllers
 	    di::bind<WgForge::PeerController>().to<WgForge::PeerController>(),

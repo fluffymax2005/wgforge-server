@@ -31,7 +31,8 @@
 #include <string>
 
 #include "defines.h"
-#include "endpoint_invalid_argument.h"
+#include "endpoint_invalid_argument.hpp"
+#include "ilocalizer.hpp"
 #include "json_extensions.hpp"
 #include "wgforge.h"
 
@@ -46,14 +47,14 @@ struct InterfaceUpdateRequest {
 	auto key_opt = JsonExtensions::get_optional_field<std::string_view>(j, "privateKey", false);
 	if (key_opt) {
 	  if (!WgPrivateKey::validateB64StringKey(key_opt.value()))
-		throw EndpointInvalidArgument("Invalid private key");
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_PRIVATE_KEY);
 	  private_key = std::string(key_opt.value());
 	}
 
 	auto addr_opt = JsonExtensions::get_optional_field<std::string_view>(j, "address", false);
 	if (addr_opt) {
 	  if (!WgAllowedIP::validate(addr_opt.value().data()))
-		throw EndpointInvalidArgument("Invalid listen address");
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_LISTEN_ADDRESS);
 	  address = std::string(addr_opt.value());
 	}
 
@@ -62,7 +63,7 @@ struct InterfaceUpdateRequest {
 	  auto port = port_opt.value();
 	  if (port < 0 ||
 	      port > std::numeric_limits<decltype(InterfaceUpdateRequest::listen_port)>::max())
-		throw EndpointInvalidArgument("Invalid listen port");
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_LISTEN_PORT);
 	  listen_port = port;
 	}
   }
