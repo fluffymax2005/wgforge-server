@@ -17,6 +17,14 @@ paths:
       tags: ["Interface"]
       summary: Get interface state
       description: Returns runtime state and current active parameters of the Wireguard interface from both OS and active configuration.
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"
       responses:
         '200':
           description: Interface current data successfully retrieved
@@ -73,6 +81,14 @@ paths:
       tags: ["Interface"]
       summary: Edit Wireguard interface configuration
       description: Modifies the interface configuration file. Note that changes are saved to the ini-style config file and will only be applied to the system interface upon daemon/interface restart.
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"
       requestBody:
         required: true
         content:
@@ -122,6 +138,14 @@ paths:
       tags: ["Peer"]
       summary: Get all peers
       description: Retrieves a complete list of peers registered in the SQLite database, along with their assigned tunnel CIDRs, allowed IPs, and keepalive intervals.
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"
       responses:
         '200':
           description: A list of registered peers
@@ -197,6 +221,13 @@ paths:
             type: string
           description: The Base64-encoded public key of the peer
           example: "fjN3Fo4kOq06ANkGVK4bbP95AuwCzSljMlWNCHgFgjI="
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"      
       responses:
         '200':
           description: Peer details successfully retrieved
@@ -246,6 +277,14 @@ paths:
       tags: ["Peer"]
       summary: Create a new peer
       description: Generates a new client keypair, automatically allocates a free host IP address from the interface capacity, saves the peer to the SQLite database, registers it with the kernel Wireguard interface, and returns the private key **exactly once** in the response.
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"
       requestBody:
         required: true
         content:
@@ -258,12 +297,14 @@ paths:
                 generatePresharedKey:
                   type: boolean
                   description: Should a preshared key (psk) be automatically generated for this peer
+                  nullable: true
                   default: true
                   example: true
                 allowedIps:
                   type: array
                   items:
                     type: string
+                  nullable: false 
                   description: Client-side subnets allowed to be routed
                   example: ["192.168.1.0/24"]
                 persistentKeepalive:
@@ -272,11 +313,18 @@ paths:
                   maximum: 65535
                   default: 25
                   description: Keepalive interval to keep NAT connections alive
+                  nullable: true
                   example: 15
+                expiresAt:
+                  type: string
+                  description: ISO 8601 based time stamp after which peer's session expires\
+                  nullable: true
+                  example: "2027-12-31T23:59:59"
                 description:
                   type: string
                   maxLength: 25
                   description: Optional peer description
+                  nullable: true
                   example: "James Bond cool smartphone"
       responses:
         '201':
@@ -322,6 +370,13 @@ paths:
           schema:
             type: string
           description: Current Base64 public key of the target peer to modify
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"       
       requestBody:
         required: true
         content:
@@ -361,6 +416,10 @@ paths:
                   nullable: true
                   description: List of new subnets to add to peer's routing
                   example: ["10.0.1.0/24"]
+                expiresAt:
+                  type: string
+                  description: ISO 8601 based time stamp after which peer's session expires
+                  example: "2027-12-31T23:59:59"
       responses:
         '200':
           description: Peer configuration successfully updated or nothing is done
@@ -380,6 +439,13 @@ paths:
           schema:
             type: string
           description: The Base64 public key of the peer to delete
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"
       responses:
         '204':
           description: Peer successfully deleted from both database and kernel interface
@@ -402,7 +468,15 @@ paths:
           schema:
             type: string
           description: The current active Base64 public key of the peer
+        
           example: "fjN3Fo4kOq06ANkGVK4bbP95AuwCzSljMlWNCHgFgjI="
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"
       responses:
         '200':
           description: Keypair rotated successfully. **This is the only time the new privateKey is returned!**
@@ -449,6 +523,13 @@ paths:
             type: string
           description: Override default public endpoint IP and port (e.g. to bypass NAT)
           example: "203.0.113.50:51820"
+        - name: Accept-Language
+          in: header
+          description: Preferred response language according to RFC 9110. May be represented as language list divided by commas with optional q (weight from 0 to 1).
+          required: false
+          schema:
+            type: string
+            example: "fr-CH, fr;q=0.9, en;q=0.8; ru-RU;q=0.5"
       responses:
         '200':
           description: Client configuration file successfully generated
