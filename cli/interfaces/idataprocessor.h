@@ -26,6 +26,7 @@
 #include <server_config.h>
 
 #include <allowedip.hxx>
+#include <create_peer_response.hpp>
 #include <interface_config.hpp>
 #include <peer.hxx>
 #include <string>
@@ -42,6 +43,7 @@ public:
 
   virtual std::string peersToString(const std::vector<Peer>& peers, Display display,
                                     bool short_keys) const = 0;
+  virtual std::string createdPeerToString(const CreatePeerResponse& peer) const = 0;
   virtual std::string rotatedPeerKeyToString(const RotatePeerPublicKeyResponse& res) const = 0;
   virtual std::string interfaceToString(
       const InterfaceConfig& iface /*, Display display*/) const = 0;

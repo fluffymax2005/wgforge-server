@@ -30,6 +30,14 @@ if(POLICY CMP0167)
     cmake_policy(SET CMP0167 NEW)
 endif()
 
+# Configure just the isolated HTTP/controller tests, without runtime services.
+option(WGFORGE_HTTP_TESTS_ONLY "Build only the isolated daemon HTTP tests" OFF)
+if(WGFORGE_HTTP_TESTS_ONLY)
+    enable_testing()
+    add_subdirectory(tests)
+    return()
+endif()
+
 find_package(Boost 1.83 REQUIRED COMPONENTS url json CONFIG)
 find_package(wgcpp REQUIRED)
 find_package(fmt REQUIRED)

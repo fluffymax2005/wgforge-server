@@ -35,10 +35,6 @@ namespace json = boost::json;
 struct RotatePeerPublicKeyResponse {
   std::string private_key;
   std::string public_key;
-
-  void tag_invoke(json::value_from_tag, json::value& jv, const RotatePeerPublicKeyResponse& res);
-  RotatePeerPublicKeyResponse tag_invoke(json::value_to_tag<RotatePeerPublicKeyResponse>,
-                                         const json::value& jv);
 };
 
 inline void tag_invoke(json::value_from_tag, json::value& jv,

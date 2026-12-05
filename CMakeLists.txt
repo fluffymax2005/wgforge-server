@@ -9,6 +9,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(LIBS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libs)
 
 option(DOCKER_BUILD "Building inside Docker" OFF)
+option(WGFORGE_HTTP_TESTS_ONLY "Build only the isolated daemon HTTP tests" OFF)
+if(WGFORGE_HTTP_TESTS_ONLY)
+    enable_testing()
+    add_subdirectory(daemon)
+    return()
+endif()
 
 add_subdirectory(core)
 add_subdirectory(contracts)

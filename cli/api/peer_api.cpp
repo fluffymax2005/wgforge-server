@@ -83,6 +83,8 @@ std::optional<std::vector<Peer>> PeerApi::getAll(const GetAllPeerRequest& req) c
   http_req.target = u.buffer();
 
   auto res = sender_->send(http_req);
+  if (res.status == static_cast<int>(http::status::not_found))
+	throw std::runtime_error("Not peers found");
   if (res.status == static_cast<int>(http::status::internal_server_error))
 	throw std::runtime_error("Internal server error occured while processing request");
 
@@ -113,14 +115,7 @@ CreatePeerResponse PeerApi::create(const CreatePeerRequest& req) {
   u.set_path("/peer");
   http_req.target = u.buffer();
 
-  json::object o{
-      {"generatePresharedKey", req.generate_preshared_key},
-      {"allowedIps", json::array(req.allowed_ips.begin(), req.allowed_ips.end())},
-      {"persistentKeepalive", req.persistent_keepalive},
-      {"description", req.description}
-  };
-
-  http_req.body = json::serialize(o);
+  http_req.body = json::serialize(json::value_from(req));
 
   auto res = sender_->send(http_req);
   if (res.status == static_cast<int>(http::status::bad_request))
@@ -128,7 +123,7 @@ CreatePeerResponse PeerApi::create(const CreatePeerRequest& req) {
   if (res.status == static_cast<int>(http::status::internal_server_error))
 	throw std::runtime_error("Internal server error occured while processing request");
 
-  return json::value_to<CreatePeerResponse>(json::parse(http_req.body));
+  return json::value_to<CreatePeerResponse>(json::parse(res.body));
 }
 
 void PeerApi::update(const UpdatePeerRequest& req) {
@@ -143,20 +138,7 @@ void PeerApi::update(const UpdatePeerRequest& req) {
   u.params().set("publicKey", req.public_key);
   http_req.target = u.path();
 
-  json::object o;
-  if (req.preshared_key)
-	o["presharedKey"] = *req.preshared_key;
-  if (req.persistent_keepalive)
-	o["persistentKeepalive"] = *req.persistent_keepalive;
-  if (req.description && req.description->size())
-	o["description"] = *req.description;
-  if (req.add_allowedips && req.add_allowedips->size())
-	o["addAllowedIps"] = json::array(req.add_allowedips->begin(), req.add_allowedips->end());
-  if (req.remove_allowedips && req.remove_allowedips->size())
-	o["removeAllopwedIps"] =
-	    json::array(req.remove_allowedips->begin(), req.remove_allowedips->end());
-
-  http_req.body = json::serialize(o);
+  http_req.body = json::serialize(json::value_from(req));
 
   auto res = sender_->send(http_req);
   if (res.status == static_cast<int>(http::status::bad_request))

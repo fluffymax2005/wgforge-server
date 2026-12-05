@@ -228,8 +228,8 @@ std::future<void> PeerService::updateAsync(const UpdatePeerRequest& req) {
 	  peer.description = std::move(copy.description.value());
 	if (copy.persistent_keepalive)
 	  peer.persistent_keepalive = std::move(copy.persistent_keepalive.value());
-	if (copy.expired_at)
-	  peer.expired_at = std::move(copy.expired_at.value());
+	if (copy.expires_at)
+	  peer.expires_at = std::move(copy.expires_at.value());
 	peer.updated_at = getCurrentUtcTimestamp();
 	context_->update(peer);
 
@@ -589,8 +589,8 @@ std::future<std::string> PeerService::getPeerConfigAsync(const PeerConfigRequest
 std::future<void> PeerService::revokeExpiredPeers() {
   return std::async(std::launch::async, [this]() -> void {
 	odb::transaction t(context_->begin());
-	auto query = context_->query<Peer>(odb::query<Peer>::expired_at.is_not_null() &&
-	                                   odb::query<Peer>::expired_at < getCurrentUtcTimestamp());
+	auto query = context_->query<Peer>(odb::query<Peer>::expires_at.is_not_null() &&
+	                                   odb::query<Peer>::expires_at < getCurrentUtcTimestamp());
 	if (query.empty())
 	  return;
 

@@ -75,7 +75,8 @@ void CliController::getAllPeers(const GetAllPeerRequest& req) {
 }
 
 void CliController::createPeer(const CreatePeerRequest& req) {
-  peer_mgr_->create(req);
+  auto peer = peer_mgr_->create(req);
+  os_ << ENDLINE << data_prs_->createdPeerToString(peer) << ENDLINE << ENDLINE;
 }
 
 void CliController::updatePeer(const UpdatePeerRequest& req) {

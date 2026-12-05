@@ -23,12 +23,17 @@
 #ifndef WGFORGE_CREATE_PEER_REQUEST_HPP
 #define WGFORGE_CREATE_PEER_REQUEST_HPP
 
+#include <boost/json.hpp>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "json_utils.hpp"
+
 namespace WgForge {
+
+namespace json = boost::json;
 
 struct CreatePeerRequest {
   std::optional<std::string> endpoint;
@@ -37,12 +42,27 @@ struct CreatePeerRequest {
   std::vector<std::string> allowed_ips;
   std::uint16_t persistent_keepalive = 25;
   std::optional<std::string> description;
+  std::optional<std::string> expires_at;
 
   [[nodiscard("Query neccesity should not be ignored")]]
   bool requiresQuery() const noexcept {
-	return endpoint || iface;
+	return endpoint || iface || expires_at || description;
   }
 };
+
+inline void tag_invoke(json::value_from_tag, json::value& jv, const CreatePeerRequest& req) {
+  auto& o = jv.emplace_object();
+
+  jv = json::object{
+      {"generatePresharedKey", req.generate_preshared_key},
+      {          "allowedIps",            req.allowed_ips},
+      { "persistentKeepalive",   req.persistent_keepalive},
+      {         "description",            req.description},
+      {           "expiresAt",             req.expires_at},
+  };
+
+  JsonUtils::removeNulls(o);
+}
 
 }  // namespace WgForge
 

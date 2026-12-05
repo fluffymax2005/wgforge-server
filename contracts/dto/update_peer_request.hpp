@@ -30,6 +30,8 @@
 #include <string>
 #include <vector>
 
+#include "json_utils.hpp"
+
 namespace WgForge {
 
 struct UpdatePeerRequest {
@@ -40,9 +42,9 @@ struct UpdatePeerRequest {
   std::optional<Peer::Status> status;
   std::optional<std::string> description;
   std::optional<uint16_t> persistent_keepalive;
-  std::optional<std::string> expired_at;
   std::optional<std::vector<std::string>> add_allowedips;
   std::optional<std::vector<std::string>> remove_allowedips;
+  std::optional<std::string> expires_at;
 
   UpdatePeerRequest() = default;
 
@@ -51,9 +53,29 @@ struct UpdatePeerRequest {
   [[nodiscard("Peer update necessity should not be ignored")]]
   bool requiresQuery() const noexcept {
 	return endpoint || iface || preshared_key || status || description || persistent_keepalive ||
-	       add_allowedips || remove_allowedips || expired_at;
+	       add_allowedips || remove_allowedips || expires_at;
   }
 };
+
+inline void tag_invoke(json::value_from_tag, json::value& jv, const UpdatePeerRequest& req) {
+  auto& o = jv.emplace_object();
+
+  std::optional<int> status;
+  if (req.status)
+	status = static_cast<int>(*req.status);
+
+  jv = json::object{
+      {       "presharedKey",        req.preshared_key},
+      {             "status",                   status},
+      {        "description",          req.description},
+      {"persistentKeepalive", req.persistent_keepalive},
+      {      "addAllowedIps",       req.add_allowedips},
+      {   "removeAllowedIps",    req.remove_allowedips},
+      {          "expiresAt",           req.expires_at},
+  };
+
+  JsonUtils::removeNulls(o);
+}
 
 }  // namespace WgForge
 

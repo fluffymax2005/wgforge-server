@@ -28,6 +28,8 @@
 #include <optional>
 #include <string>
 
+#include "json_utils.hpp"
+
 namespace WgForge {
 
 namespace json = boost::json;
@@ -60,17 +62,18 @@ struct AllowedIP {
 #ifndef ODB_COMPILER
 
 inline void tag_invoke(json::value_from_tag, json::value& jv, const AllowedIP& allowedip) {
-  json::object o;
+  auto& o = jv.emplace_object();
 
-  o["id"] = allowedip.id;
-  o["peerId"] = allowedip.peer_id;
-  o["cidr"] = allowedip.cidr;
-  o["createdAt"] = allowedip.created_at;
-  o["updatedAt"] = allowedip.updated_at.value_or("");
-  o["deletedAt"] = allowedip.deleted_at.value_or("");
+  jv = {
+      {       "id",         allowedip.id},
+      {   "peerId",    allowedip.peer_id},
+      {     "cidr",       allowedip.cidr},
+      {"createdAt", allowedip.created_at},
+      {"updatedAt", allowedip.updated_at},
+      {"deletedAt", allowedip.deleted_at}
+  };
 
-
-  jv = std::move(o);
+  JsonUtils::removeNulls(o);
 }
 
 #endif
