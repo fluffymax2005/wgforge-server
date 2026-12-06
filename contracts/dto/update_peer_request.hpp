@@ -23,20 +23,16 @@
 #ifndef __WGFORGE_UPDATE_PEER_REQUEST_HPP__
 #define __WGFORGE_UPDATE_PEER_REQUEST_HPP__
 
-#include <boost/json.hpp>
+#include <boost/describe.hpp>
 #include <cstdint>
 #include <optional>
 #include <peer.hxx>
 #include <string>
 #include <vector>
 
-#include "json_utils.hpp"
-
 namespace WgForge {
 
-struct UpdatePeerRequest {
-  std::optional<std::string> endpoint;
-  std::optional<std::string> iface;
+struct UpdatePeerPayload {
   std::string public_key;
   std::optional<std::string> preshared_key;
   std::optional<Peer::Status> status;
@@ -46,36 +42,29 @@ struct UpdatePeerRequest {
   std::optional<std::vector<std::string>> remove_allowedips;
   std::optional<std::string> expires_at;
 
+  [[nodiscard("Peer update necessity should not be ignored")]]
+  virtual bool requiresQuery() const noexcept {
+	return preshared_key || status || description || persistent_keepalive || add_allowedips ||
+	       remove_allowedips || expires_at;
+  }
+};
+
+BOOST_DESCRIBE_STRUCT(UpdatePeerPayload, (),
+                      (public_key, preshared_key, status, description, persistent_keepalive,
+                       add_allowedips, remove_allowedips, expires_at))
+
+struct UpdatePeerRequest : UpdatePeerPayload {
+  std::optional<std::string> endpoint;
+  std::optional<std::string> iface;
+
   UpdatePeerRequest() = default;
 
-  UpdatePeerRequest(const json::object& j, const std::string& public_key);
-
   [[nodiscard("Peer update necessity should not be ignored")]]
-  bool requiresQuery() const noexcept {
+  bool requiresQuery() const noexcept override {
 	return endpoint || iface || preshared_key || status || description || persistent_keepalive ||
 	       add_allowedips || remove_allowedips || expires_at;
   }
 };
-
-inline void tag_invoke(json::value_from_tag, json::value& jv, const UpdatePeerRequest& req) {
-  auto& o = jv.emplace_object();
-
-  std::optional<int> status;
-  if (req.status)
-	status = static_cast<int>(*req.status);
-
-  jv = json::object{
-      {       "presharedKey",        req.preshared_key},
-      {             "status",                   status},
-      {        "description",          req.description},
-      {"persistentKeepalive", req.persistent_keepalive},
-      {      "addAllowedIps",       req.add_allowedips},
-      {   "removeAllowedIps",    req.remove_allowedips},
-      {          "expiresAt",           req.expires_at},
-  };
-
-  JsonUtils::removeNulls(o);
-}
 
 }  // namespace WgForge
 

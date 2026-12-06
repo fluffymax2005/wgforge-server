@@ -24,18 +24,19 @@
 #define WGFORGE_INTERFACE_CONFIG_HPP
 
 #include <net/if.h>
-#include <netinet/in.h>
 
-#include <boost/json.hpp>
+#include <boost/describe.hpp>
 #include <cstring>
+#include <exception>
 #include <optional>
 #include <wgallowedip.hpp>
 
-#include "wgforge.h"
-
-namespace WgForge {
+#include "json_utils.hpp"
+#include "wgforge.hpp"
 
 namespace json = boost::json;
+
+namespace WgForge {
 
 /**
  * @brief Wireguard iface configuration
@@ -48,49 +49,17 @@ struct InterfaceConfig {
   std::string addr;          ///< IP address
   WgPrivateKey private_key;  ///< Private key
   std::string name;          ///< Name
-  in_port_t listenPort;      ///< Listen port
+  in_port_t listen_port;     ///< Listen port
   Protocol proto_type;       ///< Protocol type listening on. Reserved for future
   bool checkSubnet;          ///< Whether daemon check subnet occupation on startup
 };
 
-inline void tag_invoke(json::value_from_tag, json::value& jv, const InterfaceConfig& config) {
-  jv = json::object{
-      {    "address",                                           config.addr},
-      { "privateKey",                      config.private_key.toB64String()},
-      {  "ifaceName",                                           config.name},
-      { "listenPort",                                     config.listenPort},
-      {      "proto", config.proto_type == Protocol::IPv4 ? "IPv4" : "IPv6"},
-      {"checkSubnet",                                    config.checkSubnet}
-  };
-}
-
-inline InterfaceConfig tag_invoke(json::value_to_tag<InterfaceConfig>, const json::value& jv) {
-  const auto& obj = jv.as_object();
-  InterfaceConfig config;
-
-  config.addr = json::value_to<std::string>(obj.at("address"));
 
 
-  in6_addr buf;
-  if (inet_pton(AF_INET, config.addr.c_str(), &buf) == 0)
-	config.proto_type = Protocol::IPv4;
-  else if (inet_pton(AF_INET6, config.addr.c_str(), &buf) == 0)
-	config.proto_type = Protocol::IPv6;
-  else
-	throw std::invalid_argument("Invalid address");
 
-
-  auto private_key = json::value_to<std::string>(obj.at("privateKey"));
-  config.private_key = WgPrivateKey(private_key);
-
-  config.name = json::value_to<std::string>(obj.at("ifaceName"));
-  config.listenPort = json::value_to<in_port_t>(obj.at("listenPort"));
-
-  if (auto val = obj.try_at("checkSubnet"))
-	config.checkSubnet = json::value_to<bool>(*val);
-
-  return config;
-}
+BOOST_DESCRIBE_STRUCT(InterfaceConfig, (),
+                      (iface, endpoint, addr, private_key, name, listen_port, proto_type,
+                       checkSubnet))
 
 
 }  // namespace WgForge

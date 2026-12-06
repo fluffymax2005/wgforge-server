@@ -1,5 +1,5 @@
 /*
- * wgforge.h
+ * wgforge.hpp
  * wgforge-core — Core library for wgforge-server (C) and wgforge-cli (C)
  * Copyright (C) 2026  Ledovskiy Maksim aka fluffymax2005
  * <santech_montage@mail.ru>
@@ -27,6 +27,9 @@
 #include <libeconf.h>
 #include <sqlite3.h>
 
+#include <boost/describe.hpp>
+#include <boost/json.hpp>
+#include <wgallowedip.hpp>
 #include <wginterface.hpp>
 #include <wgprivatekey.hpp>
 
@@ -97,5 +100,30 @@ using WgAllowedIP = WgAllowedIP<WGFORGE_THREAD_SAFETY>;
 using WgEndpoint = WgEndpoint<WGFORGE_THREAD_SAFETY>;
 
 }  // namespace WgForge
+
+BOOST_DESCRIBE_ENUM(Protocol, IPv4, IPv6)
+
+// Explicitly define WgPrivateKey (de-)serialization + validation
+template<typename ThreadPolicy>
+inline void tag_invoke(boost::json::value_from_tag, boost::json::value& jv,
+                       const WgPrivateKey<ThreadPolicy>& key) {
+  jv = key.toB64String();
+}
+
+template<typename ThreadPolicy>
+inline WgPrivateKey<ThreadPolicy> tag_invoke(boost::json::value_to_tag<WgPrivateKey<ThreadPolicy>>,
+                                             const boost::json::value& jv) {
+  if (!jv.is_string())
+	throw boost::system::system_error(boost::json::error::not_string,
+	                                  "Private key must be a BASE64 string");
+
+  const auto& b64_str = jv.as_string();
+  try {
+	return WgPrivateKey<ThreadPolicy>(b64_str.c_str());
+  } catch (const std::exception& e) {
+	throw boost::system::system_error(boost::json::error::syntax,
+	                                  std::format("Invalid private key format: {}", e.what()));
+  }
+}
 
 #endif  // WGFORGE_H

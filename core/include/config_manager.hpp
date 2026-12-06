@@ -31,7 +31,7 @@
 #include <string_view>
 
 #include "config_read_write_register.h"
-#include "wgforge.h"
+#include "wgforge.hpp"
 
 namespace WgForge {
 

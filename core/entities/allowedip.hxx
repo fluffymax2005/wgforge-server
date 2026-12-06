@@ -23,16 +23,16 @@
 #ifndef WGFORGE_ALLOWEDIP_HXX
 #define WGFORGE_ALLOWEDIP_HXX
 
-#include <boost/json.hpp>
-#include <boost/json/conversion.hpp>
 #include <optional>
 #include <string>
 
-#include "json_utils.hpp"
+#ifndef ODB_COMPILER
+  #include <boost/describe.hpp>
+
+  #include "json_utils.hpp"
+#endif
 
 namespace WgForge {
-
-namespace json = boost::json;
 
 /**
  * @brief AllowedIPs record database table represention.
@@ -61,20 +61,7 @@ struct AllowedIP {
 
 #ifndef ODB_COMPILER
 
-inline void tag_invoke(json::value_from_tag, json::value& jv, const AllowedIP& allowedip) {
-  auto& o = jv.emplace_object();
-
-  jv = {
-      {       "id",         allowedip.id},
-      {   "peerId",    allowedip.peer_id},
-      {     "cidr",       allowedip.cidr},
-      {"createdAt", allowedip.created_at},
-      {"updatedAt", allowedip.updated_at},
-      {"deletedAt", allowedip.deleted_at}
-  };
-
-  JsonUtils::removeNulls(o);
-}
+BOOST_DESCRIBE_STRUCT(AllowedIP, (), (id, peer_id, cidr, created_at, updated_at, deleted_at))
 
 #endif
 

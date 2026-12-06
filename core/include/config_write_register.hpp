@@ -31,7 +31,7 @@
 #include <typeindex>
 #include <unordered_map>
 
-#include "wgforge.h"
+#include "wgforge.hpp"
 
 namespace WgForge {
 

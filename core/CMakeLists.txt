@@ -29,7 +29,7 @@ if(POLICY CMP0167)
 endif()
 
 # External libs
-find_package(Boost 1.83 REQUIRED COMPONENTS url json CONFIG)
+find_package(Boost 1.83 REQUIRED COMPONENTS url json describe CONFIG)
 find_package(wgcpp REQUIRED)
 
 # ODB

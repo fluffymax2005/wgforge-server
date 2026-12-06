@@ -25,10 +25,12 @@
 
 #include <netinet/in.h>
 
+#include <string>
+
 namespace WgForge {
 
 struct WireguardConfig {
-  char public_endpoint[INET_ADDRSTRLEN + 6];  // :<port_number>
+  std::string public_endpoint;
 };
 
 }  // namespace WgForge

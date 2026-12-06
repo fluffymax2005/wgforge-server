@@ -23,38 +23,17 @@
 #ifndef WGFORGE_ROTATE_PEER_PUBLIC_KEY_RESPONSE_HPP
 #define WGFORGE_ROTATE_PEER_PUBLIC_KEY_RESPONSE_HPP
 
-#include <boost/json.hpp>
+#include <boost/describe.hpp>
 #include <string>
 
-#include "create_peer_response.hpp"
-
 namespace WgForge {
-
-namespace json = boost::json;
 
 struct RotatePeerPublicKeyResponse {
   std::string private_key;
   std::string public_key;
 };
 
-inline void tag_invoke(json::value_from_tag, json::value& jv,
-                       const RotatePeerPublicKeyResponse& res) {
-  jv = json::object{
-      { "publicKey",  res.public_key},
-      {"privateKey", res.private_key}
-  };
-}
-
-inline RotatePeerPublicKeyResponse tag_invoke(json::value_to_tag<RotatePeerPublicKeyResponse>,
-                                              const json::value& jv) {
-  const auto& obj = jv.as_object();
-
-  RotatePeerPublicKeyResponse res;
-  res.public_key = json::value_to<std::string>(obj.at("publicKey"));
-  res.private_key = json::value_to<std::string>(obj.at("privateKey"));
-
-  return res;
-}
+BOOST_DESCRIBE_STRUCT(RotatePeerPublicKeyResponse, (), (private_key, public_key))
 
 }  // namespace WgForge
 
