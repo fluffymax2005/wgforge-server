@@ -57,7 +57,7 @@ std::string DataProcessor::peersToGrid(const std::vector<Peer>& peers, bool shor
 	row.push_back({{short_keys ? truncate_key(p.public_key) : p.public_key}});
 	row.push_back({{short_keys ? truncate_key(p.preshared_key.value_or("NULL"))
 	                           : p.preshared_key.value_or("NULL")}});
-	row.push_back({{Peer::statusToString(p.status)}});
+	row.push_back({{JsonUtils::serializeEnum(p.status).data()}});
 	row.push_back({{p.tunnel_address}});
 
 	GridCell ips_cell;
@@ -212,7 +212,7 @@ std::string DataProcessor::peersToList(const std::vector<Peer>& peers, bool shor
 	    << (short_keys ? truncate_key(p.preshared_key.value_or("NULL"))
 	                   : p.preshared_key.value_or("NULL"))
 	    << '\n'
-	    << "Status:         " << Peer::statusToString(p.status) << '\n'
+	    << "Status:         " << JsonUtils::serializeEnum(p.status) << '\n'
 	    << "Tunnel address: " << p.tunnel_address << '\n'
 	    << "Allowed IPs:    ";
 
@@ -241,7 +241,7 @@ std::string DataProcessor::interfaceToString(
   oss << "Wireguard interface \"" << iface.name << "\" configuration:\n\n"
       << "Address: " << iface.addr << '\n'
       << "Protocol version: " << (iface.proto_type == Protocol::IPv4 ? "IPv4\n" : "IPv6\n")
-      << "Listen port: " << iface.listenPort << '\n'
+      << "Listen port: " << iface.listen_port << '\n'
       << "Private key (KEEP THIS SECRET): " << iface.private_key.toB64String();
 
   return oss.str();

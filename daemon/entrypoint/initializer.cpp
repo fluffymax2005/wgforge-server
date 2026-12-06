@@ -30,7 +30,6 @@
 #include <libeconf.h>
 #include <sqlite3.h>
 #include <subnetscanner.h>
-#include <wgforge.h>
 
 #include <config_write_functions.hpp>
 #include <config_write_register.hpp>
@@ -41,6 +40,7 @@
 #include <odb/query.hxx>
 #include <peer-odb.hxx>
 #include <unordered_set>
+#include <wgforge.hpp>
 
 namespace WgForge {
 
@@ -71,7 +71,7 @@ void setup_wginterface(WgInterface& iface, odb::database& context, const Interfa
   }
   t.commit();
 
-  iface.setListenPort(config.listenPort);
+  iface.setListenPort(config.listen_port);
   iface.setPrivateKey(WgPrivateKey(config.private_key.toB64String()));
   iface.set();
 
@@ -226,12 +226,12 @@ InterfaceConfig get_iface_config(const ConfigManager& config, const std::string&
   // ListenPort
   ConfigReadRegister::ReadReturnCode rc;
   if (auto opt = config.tryRead<int>("Interface", "ListenPort", &rc))
-	ifaceCfg.listenPort = opt.value();
+	ifaceCfg.listen_port = opt.value();
   else
 	throw std::runtime_error(ConfigErrorHandler::readToString(rc, "Interface", "ListenPort"));
 
-  if (ifaceCfg.listenPort < 0 ||
-      ifaceCfg.listenPort > std::numeric_limits<decltype(InterfaceConfig::listenPort)>::max())
+  if (ifaceCfg.listen_port < 0 ||
+      ifaceCfg.listen_port > std::numeric_limits<decltype(InterfaceConfig::listen_port)>::max())
 	throw std::runtime_error("Invalid listen port number provided for Wireguard interface");
 
   // Address
@@ -267,10 +267,10 @@ ServerConfig get_server_config(const ConfigManager& config) {
 
   ConfigReadRegister::ReadReturnCode rc;
   if (auto opt = config.tryRead<std::string>("Server", "Address", &rc)) {
-	char buf[sizeof(in_addr)];
+	char buf[sizeof(in6_addr)];
 	if (inet_pton(AF_INET, opt->c_str(), buf) != 1)
 	  throw std::invalid_argument("Invalid \"Address\" provided for [Server]");
-	std::strcpy(srvCfg.addr, opt->c_str());
+	srvCfg.addr = std::move(*opt);
   } else {
 	throw std::runtime_error(ConfigErrorHandler::readToString(rc, "Server", "Address"));
   }
@@ -307,7 +307,7 @@ WireguardConfig get_wireguard_config(const ConfigManager& config) {
   if (auto opt = config.tryRead<std::string>("Wireguard", "PublicEndpoint", &rc)) {
 	if (!WgEndpoint::validate(*opt))
 	  throw std::runtime_error("Invalid \"PublicEndpoint\" in [Wireguard]");
-	std::sprintf(wireguardCfg.public_endpoint, "%s", opt->c_str());
+	wireguardCfg.public_endpoint = std::move(*opt);
   } else {
 	throw std::runtime_error(ConfigErrorHandler::readToString(rc, "Wireguard", "PublicEndpoint"));
   }

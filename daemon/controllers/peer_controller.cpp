@@ -144,8 +144,8 @@ void PeerController::createPeer(RequestConstRef req, ResponseRef res) {
 
   std::exception_ptr ep;
   try {
-	auto j = json::parse(req.body()).as_object();
-	auto record = peer_service_->createPeerAsync(j).get();
+	auto j = json::parse(req.body());
+	auto record = peer_service_->createPeerAsync(json::value_to<CreatePeerRequest>(j)).get();
 
 	logger_->info(std::format("Created peer. Public key: {}", record.public_key));
 
@@ -238,8 +238,11 @@ void PeerController::updatePeer(RequestConstRef req, ResponseRef res) {
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
 	}
 
-	auto j = json::parse(req.body()).as_object();
-	peer_service_->updateAsync(UpdatePeerRequest(j, public_key)).get();
+	auto j = json::parse(req.body());
+	auto payload = json::value_to<UpdatePeerPayload>(j);
+	payload.public_key = std::move(public_key);
+
+	peer_service_->updateAsync(payload).get();
 
 	logger_->info(std::format("Peer updated. Public key: {}", public_key));
 

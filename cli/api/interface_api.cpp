@@ -74,13 +74,8 @@ void InterfaceApi::update(const UpdateInterfaceRequest& req) {
   u.set_path("/interface");
   http_req.target = u.buffer();
 
-  json::object o{
-      {"privateKey", req.private_key.value_or("")},
-      {   "address",     req.address.value_or("")},
-      {"listenPort",              req.listen_port}
-  };
-
-  http_req.body = json::serialize(json::value_from(o));
+  http_req.body =
+      json::serialize(json::value_from(static_cast<const UpdateInterfacePayload&>(req)));
 
   auto res = sender_->send(http_req);
   if (res.status == static_cast<int>(http::status::bad_request))

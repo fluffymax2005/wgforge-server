@@ -24,6 +24,8 @@
 
 namespace WgForge {
 
+namespace json = boost::json;
+
 std::string InterfaceSerializer::serialize(const InterfaceConfig& entity) const {
   auto val = json::value_from(entity);
   return json::serialize(val);

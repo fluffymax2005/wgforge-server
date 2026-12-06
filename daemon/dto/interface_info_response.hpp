@@ -25,7 +25,7 @@
 
 #include <netinet/in.h>
 
-#include <boost/json.hpp>
+#include <boost/describe.hpp>
 #include <string>
 
 #include "create_peer_response.hpp"
@@ -42,18 +42,8 @@ struct InterfaceInfoResponse {
   std::string private_key;
 };
 
-inline void tag_invoke(json::value_from_tag, json::value& jv, const InterfaceInfoResponse& res) {
-  jv = json::object{
-      { "ifaceName",  res.iface_name},
-      {      "isUp",       res.is_up},
-      {"listenPort", res.listen_port},
-      {   "address",     res.address}
-
-      ,
-      { "publicKey",  res.public_key},
-      {"privateKey", res.private_key}
-  };
-}
+BOOST_DESCRIBE_STRUCT(InterfaceInfoResponse, (),
+                      (iface_name, is_up, listen_port, address, public_key, private_key))
 
 }  // namespace WgForge
 

@@ -25,13 +25,10 @@
 
 #include <string>
 
-#include "display.h"
-
 namespace WgForge {
 
 struct GetServerConfigRequest {
   std::string iface;
-  //Display display;
 };
 
 }  // namespace WgForge

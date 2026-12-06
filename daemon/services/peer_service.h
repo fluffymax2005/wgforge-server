@@ -23,10 +23,9 @@
 #ifndef WGFORGE_PEER_SERVICE_H
 #define WGFORGE_PEER_SERVICE_H
 
-#include <wgforge.h>
-
 #include <config_manager.hpp>
 #include <odb/database.hxx>
+#include <wgforge.hpp>
 
 #include "iconfiguration_section.h"
 #include "ilogger.h"
@@ -48,7 +47,7 @@ public:
   virtual std::future<void> softDeleteAsync(const Key& key) override;
   virtual std::future<void> hardDeleteAsync(const Key& key) override;
 
-  virtual std::future<void> updateAsync(const UpdatePeerRequest& req) override;
+  virtual std::future<void> updateAsync(const UpdatePeerPayload& req) override;
 
   virtual std::future<std::optional<AllowedIP>> getAllowedIP(const Key& key) const override;
   virtual std::future<std::optional<std::vector<AllowedIP>>> getAllAllowedIPs(

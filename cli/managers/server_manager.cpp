@@ -51,7 +51,7 @@ ServerConfig ServerManager::getConfig(const std::string& iface) const {
 		            "it's existance and "
 		            "rights to read as well as mandatory fields",
 		            path, rc));
-  std::strcpy(config.addr, addr_opt->c_str());
+  config.addr = std::move(*addr_opt);
 
   auto port_opt = cfg_mgr_->tryRead<uint32_t>("Server", "ListenPort", &rc);
   if (rc)

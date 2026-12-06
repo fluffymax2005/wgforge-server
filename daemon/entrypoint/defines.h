@@ -33,12 +33,12 @@
 #endif
 
 #include <libeconf.h>
-#include <wgforge.h>
 
 #include <boost/beast.hpp>
 #include <boost/json.hpp>
 #include <config_manager.hpp>
 #include <libwgcpp/wginterface.hpp>
+#include <wgforge.hpp>
 
 namespace WgForge {
 

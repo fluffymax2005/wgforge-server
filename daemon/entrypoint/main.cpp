@@ -86,7 +86,7 @@ int main(int argc, char* argv[]) {
 	const auto IFACE_CFG = WgForge::get_iface_config(*config_manager, iface_name.c_str());
 	auto configuration = std::make_shared<WgForge::Configuration>();
 	configuration->getSection("Interface")["Address"] = IFACE_CFG.addr;
-	configuration->getSection("Interface")["ListenPort"] = IFACE_CFG.listenPort;
+	configuration->getSection("Interface")["ListenPort"] = IFACE_CFG.listen_port;
 	configuration->getSection("Interface")["PrivateKey"] = IFACE_CFG.private_key.toB64String();
 	configuration->getSection("Interface")["CheckSubnet"] = IFACE_CFG.checkSubnet;
 	configuration->getSection("Interface")["Name"] = IFACE_CFG.name;

@@ -25,63 +25,96 @@
 
 #include <boost/json.hpp>
 #include <cstdint>
+#include <json_utils.hpp>
 #include <stdexcept>
 #include <string>
 #include <time_utils.hpp>
 #include <vector>
+#include <wgforge.hpp>
 
 #include "defines.h"
 #include "endpoint_invalid_argument.hpp"
 #include "ilocalizer.hpp"
-#include "json_extensions.hpp"
-#include "wgforge.h"
 
 namespace WgForge {
 
 struct CreatePeerRequest {
   bool generate_preshared_key = true;
-  uint16_t persistent_keepalive;
+  uint16_t persistent_keepalive = 25;
   std::vector<std::string> allowed_ips;
   std::optional<std::string> expired_at;
+};
 
-  CreatePeerRequest(const json::object& o) {
-	auto gen_key_opt = JsonExtensions::get_optional_field<bool>(o, "generatePresharedKey", false);
-	generate_preshared_key = gen_key_opt.value_or(true);
+BOOST_DESCRIBE_STRUCT(CreatePeerRequest, (),
+                      (generate_preshared_key, persistent_keepalive, allowed_ips, expired_at))
 
-	auto keepalive = JsonExtensions::get_optional_field<int64_t>(o, "persistentKeepalive").value();
+inline CreatePeerRequest tag_invoke(boost::json::value_to_tag<CreatePeerRequest>,
+                                    const boost::json::value& jv) {
+  if (!jv.is_object())
+	throw EndpointInvalidArgument(ServerErrorCode::INVALID_JSON_PAYLOAD);
+
+  const auto& jobj = jv.as_object();
+  CreatePeerRequest req;
+  std::string_view field_name;  // temporal string field representation. Fix boiler plate code
+
+  if (const auto* p = jobj.if_contains(
+          (field_name = JsonUtils::jsonKey<&CreatePeerRequest::generate_preshared_key>()))) {
+	if (!p->is_bool())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+	req.generate_preshared_key = p->as_bool();
+  }
+
+  if (const auto* p = jobj.if_contains(
+          (field_name = JsonUtils::jsonKey<&CreatePeerRequest::persistent_keepalive>()))) {
+	if (!p->is_int64())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+	auto keepalive = p->as_int64();
 	if (keepalive <= 0 || keepalive > std::numeric_limits<uint16_t>::max())
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PERSISTENT_KEEPALIVE);
-	persistent_keepalive = keepalive;
+	req.persistent_keepalive = keepalive;
+  }
 
-	auto ips = JsonExtensions::get_optional_field<json::array>(o, "allowedIps").value();
-	allowed_ips.reserve(ips.size());
+  if (const auto* p =
+          jobj.if_contains((field_name = JsonUtils::jsonKey<&CreatePeerRequest::allowed_ips>()))) {
+	if (!p->is_array())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
 
-	for (auto i = 0; i < ips.size(); i++) {
-	  try {
-		std::string ip = ips[i].as_string().c_str();
-		if (!WgAllowedIP::validate(ip))
-		  throw std::invalid_argument("");
-		allowed_ips.emplace_back(std::move(ip));
-	  } catch (const boost::system::system_error&) {
+
+	const auto& arr = p->as_array();
+	req.allowed_ips.reserve(arr.size());
+
+	for (const auto& item : arr) {
+	  if (!item.is_string())
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	  std::string ip = item.as_string().c_str();
+	  if (!WgAllowedIP::validate(ip))
 		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP);
-	  } catch (const std::invalid_argument&) {
-		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ALLOWED_IP);
-	  }
+
+	  req.allowed_ips.emplace_back(std::move(ip));
 	}
+  } else {
+	throw EndpointInvalidArgument(ServerErrorCode::ALLOWED_IP_NOT_PROVIDED);
+  }
 
-	auto expired_opt = JsonExtensions::get_optional_field<std::string_view>(o, "expiredAt", false);
-	if (expired_opt) {
+  if (const auto* p =
+          jobj.if_contains((field_name = JsonUtils::jsonKey<&CreatePeerRequest::expired_at>()))) {
+	if (!p->is_null()) {
+	  if (!p->is_string())
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_EXPIRED_AT_FORMAT);
+
+	  const auto& time = p->as_string();
 	  try {
-		validateIso8601Strptime(expired_opt.value().data());
-		expired_at = expired_at.value();
+		validateIso8601Strptime(time.c_str());
+		req.expired_at = std::string(time);
 	  } catch (const std::invalid_argument& e) {
 		throw EndpointInvalidArgument(ServerErrorCode::INVALID_EXPIRED_AT_FORMAT);
-	  } catch (const std::exception& e) {
-		throw e;
 	  }
 	}
   }
-};
+
+  return req;
+}
 
 }  // namespace WgForge
 

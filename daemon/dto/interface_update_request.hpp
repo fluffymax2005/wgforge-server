@@ -26,15 +26,15 @@
 #include <netinet/in.h>
 
 #include <boost/json.hpp>
+#include <json_utils.hpp>
 #include <limits>
 #include <optional>
 #include <string>
+#include <wgforge.hpp>
 
 #include "defines.h"
 #include "endpoint_invalid_argument.hpp"
 #include "ilocalizer.hpp"
-#include "json_extensions.hpp"
-#include "wgforge.h"
 
 namespace WgForge {
 
@@ -42,32 +42,54 @@ struct InterfaceUpdateRequest {
   std::optional<std::string> private_key;
   std::optional<std::string> address;
   std::optional<in_port_t> listen_port;
-
-  InterfaceUpdateRequest(const json::object& j) {
-	auto key_opt = JsonExtensions::get_optional_field<std::string_view>(j, "privateKey", false);
-	if (key_opt) {
-	  if (!WgPrivateKey::validateB64StringKey(key_opt.value()))
-		throw EndpointInvalidArgument(ServerErrorCode::INVALID_PRIVATE_KEY);
-	  private_key = std::string(key_opt.value());
-	}
-
-	auto addr_opt = JsonExtensions::get_optional_field<std::string_view>(j, "address", false);
-	if (addr_opt) {
-	  if (!WgAllowedIP::validate(addr_opt.value().data()))
-		throw EndpointInvalidArgument(ServerErrorCode::INVALID_LISTEN_ADDRESS);
-	  address = std::string(addr_opt.value());
-	}
-
-	auto port_opt = JsonExtensions::get_optional_field<int64_t>(j, "listenPort", false);
-	if (port_opt) {
-	  auto port = port_opt.value();
-	  if (port < 0 ||
-	      port > std::numeric_limits<decltype(InterfaceUpdateRequest::listen_port)>::max())
-		throw EndpointInvalidArgument(ServerErrorCode::INVALID_LISTEN_PORT);
-	  listen_port = port;
-	}
-  }
 };
+
+BOOST_DESCRIBE_STRUCT(InterfaceUpdateRequest, (), (private_key, address, listen_port))
+
+inline InterfaceUpdateRequest tag_invoke(json::value_to_tag<InterfaceUpdateRequest>,
+                                         const json::value& jv) {
+  if (!jv.is_object())
+	throw EndpointInvalidArgument(ServerErrorCode::INVALID_JSON_PAYLOAD);
+
+  const auto& jobj = jv.as_object();
+  InterfaceUpdateRequest req;
+  std::string_view field_name;
+
+  if (const auto* p = jobj.if_contains(
+          (field_name = JsonUtils::jsonKey<&InterfaceUpdateRequest::private_key>()))) {
+	if (!p->is_string())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& str = p->as_string();
+	if (!WgPrivateKey::validateB64StringKey(str.c_str()))
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PRIVATE_KEY);
+	req.private_key = str;
+  }
+
+  if (const auto* p =
+          jobj.if_contains((field_name = JsonUtils::jsonKey<&InterfaceUpdateRequest::address>()))) {
+	if (!p->is_string())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& str = p->as_string();
+	if (!WgAllowedIP::validate(str.c_str()))
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_LISTEN_ADDRESS);
+	req.address = str;
+  }
+
+  if (const auto* p = jobj.if_contains(
+          (field_name = JsonUtils::jsonKey<&InterfaceUpdateRequest::listen_port>()))) {
+	if (!p->is_string())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& str = p->as_string();
+	if (!WgAllowedIP::validate(str.c_str()))
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_LISTEN_ADDRESS);
+	req.address = str;
+  }
+
+  return req;
+}
 
 }  // namespace WgForge
 

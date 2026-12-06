@@ -53,7 +53,7 @@ public:
   virtual std::future<void> softDeleteAsync(const Key& key) = 0;
   virtual std::future<void> hardDeleteAsync(const Key& key) = 0;
 
-  virtual std::future<void> updateAsync(const UpdatePeerRequest& req) = 0;
+  virtual std::future<void> updateAsync(const UpdatePeerPayload& req) = 0;
 
   virtual std::future<std::optional<AllowedIP>> getAllowedIP(const Key& key) const = 0;
   virtual std::future<std::optional<std::vector<AllowedIP>>> getAllAllowedIPs(

@@ -25,18 +25,24 @@
 
 #include <netinet/in.h>
 
+#include <boost/describe.hpp>
 #include <optional>
 #include <string>
 
 namespace WgForge {
 
-struct UpdateInterfaceRequest {
-  std::string iface;
-  std::optional<std::string> endpoint;
+struct UpdateInterfacePayload {
   std::optional<std::string> address;
   std::optional<std::string> private_key;
   std::optional<in_port_t> listen_port;
   std::optional<bool> check_subnet;
+};
+
+BOOST_DESCRIBE_STRUCT(UpdateInterfacePayload, (), (address, private_key, listen_port, check_subnet))
+
+struct UpdateInterfaceRequest : UpdateInterfacePayload {
+  std::string iface;
+  std::optional<std::string> endpoint;
 
   [[nodiscard("Interface update neccesity should not be ignored")]]
   bool requiresQuery() const noexcept {

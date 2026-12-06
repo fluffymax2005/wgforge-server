@@ -24,8 +24,7 @@
 
 #include <format>
 #include <stdexcept>
-
-#include "wgforge.h"
+#include <wgforge.hpp>
 
 namespace WgForge {
 

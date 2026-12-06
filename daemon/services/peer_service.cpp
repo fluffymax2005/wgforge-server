@@ -28,6 +28,7 @@
 #include <sstream>
 #include <string>
 #include <time_utils.hpp>
+#include <wgforge.hpp>
 #include <wgpresharedkey.hpp>
 #include <wgpublickey.hpp>
 
@@ -35,7 +36,6 @@
 #include "endpoint_notfound.hpp"
 #include "inetutils.h"
 #include "peer_config_request.hpp"
-#include "wgforge.h"
 
 namespace WgForge {
 
@@ -208,7 +208,7 @@ std::future<CreatePeerResponse> PeerService::createPeerAsync(const CreatePeerReq
       });
 }
 
-std::future<void> PeerService::updateAsync(const UpdatePeerRequest& req) {
+std::future<void> PeerService::updateAsync(const UpdatePeerPayload& req) {
   auto copy = req;
   return std::async(std::launch::async, [this, copy = std::move(copy)] {
 	if (!copy.requiresQuery())

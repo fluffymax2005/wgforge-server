@@ -23,13 +23,12 @@
 #ifndef WGFORGE_CLI_SPINNER_HPP
 #define WGFORGE_CLI_SPINNER_HPP
 
-#include <wgforge.h>
-
 #include <array>
 #include <ostream>
 #include <stop_token>
 #include <string_view>
 #include <thread>
+#include <wgforge.hpp>
 
 namespace WgForge {
 

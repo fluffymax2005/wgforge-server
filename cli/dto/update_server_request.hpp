@@ -25,15 +25,21 @@
 
 #include <netinet/in.h>
 
+#include <boost/describe.hpp>
 #include <optional>
 #include <string>
 
 namespace WgForge {
 
-struct UpdateServerRequest {
-  std::string iface;
+struct UpdateServerPayload {
   std::optional<std::string> address;
   std::optional<in_port_t> listen_port;
+};
+
+BOOST_DESCRIBE_STRUCT(UpdateServerPayload, (), (address, listen_port))
+
+struct UpdateServerRequest : UpdateServerPayload {
+  std::string iface;
 
   [[nodiscard("Server update neccesity should not be ignored")]]
   bool requiresQuery() const noexcept {

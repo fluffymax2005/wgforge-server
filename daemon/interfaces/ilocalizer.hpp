@@ -41,6 +41,8 @@ enum class ServerErrorCode : ServerErrorCodeType {
   METHOD_NOT_ALLOWED,     ///< HTTP code: 405
   INTERNAL_SERVER_ERROR,  ///< HTTP code: 500
   BAD_REQUEST_URL,        ///< HTTP code: 400. Malformed url
+  INVALID_JSON_PAYLOAD,   ///< HTTP code: 400. Invalid JSON payload
+  INVALID_ARGUMENT_TYPE,  ///< HTTP code: 400. Invalid argument type of any of JSON fields
 
   // Peer errors
   PEER_NOT_FOUND,                 ///< HTTP code: 404. Requested peer is not found

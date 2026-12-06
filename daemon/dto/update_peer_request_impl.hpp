@@ -23,70 +23,98 @@
 #ifndef WGFORGE_UPDATE_PEER_REQUEST_IMPL_HPP
 #define WGFORGE_UPDATE_PEER_REQUEST_IMPL_HPP
 
+#include <json_utils.hpp>
 #include <update_peer_request.hpp>
+#include <wgforge.hpp>
 
 #include "endpoint_invalid_argument.hpp"
 #include "ilocalizer.hpp"
-#include "json_extensions.hpp"
-#include "wgforge.h"
 
 namespace WgForge {
 
-inline UpdatePeerRequest::UpdatePeerRequest(const json::object& j, const std::string& public_key) {
-  if (!WgPublicKey::validateB64StringKey(public_key))
-	throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
-  this->public_key = public_key;
+inline UpdatePeerPayload tag_invoke(json::value_to_tag<UpdatePeerPayload>,
+                                    const boost::json::value& jv) {
+  if (!jv.is_object())
+	throw EndpointInvalidArgument(ServerErrorCode::INVALID_JSON_PAYLOAD);
 
-  if (auto preshared_key_opt =
-          JsonExtensions::get_optional_field<std::string_view>(j, "presharedKey", false)) {
-	if (!WgPresharedKey::validateB64StringKey(*preshared_key_opt))
+  const auto& jobj = jv.as_object();
+  UpdatePeerPayload payload;
+  std::string_view field_name;
+
+  if (const auto* p =
+          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::public_key>())) {
+	if (!p->is_string())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& str = p->as_string();
+	if (!WgPublicKey::validateB64StringKey(str))
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
+	payload.public_key = str;
+  }
+
+  if (const auto* p =
+          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::preshared_key>())) {
+	if (!p->is_string())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& str = p->as_string();
+	if (!WgPresharedKey::validateB64StringKey(str))
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PRESHARED_KEY);
-	preshared_key = *preshared_key_opt;
+	payload.preshared_key = str;
   }
 
-  if (auto status_opt = JsonExtensions::get_optional_field<int64_t>(j, "status", false)) {
-	if (*status_opt <= static_cast<int64_t>(Peer::Status::Active) ||
-	    *status_opt >= static_cast<int64_t>(Peer::Status::Archived))
+  if (const auto* p =
+          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::status>())) {
+	bool invalid_type;
+	auto status_opt = JsonUtils::deserializeEnum<Peer::Status>(*p, &invalid_type);
+
+	if (invalid_type)
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+	if (!status_opt.has_value())
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PEER_STATUS);
-	status = static_cast<Peer::Status>(*status_opt);
+	payload.status = static_cast<Peer::Status>(p->as_int64());
   }
 
-  if (auto description_opt =
-          JsonExtensions::get_optional_field<std::string_view>(j, "description", false))
-	description = *description_opt;
+  if (const auto* p =
+          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::description>())) {
+	if (!p->is_string())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
 
-  if (auto persistent_keepalive_opt =
-          JsonExtensions::get_optional_field<int64_t>(j, "persistentKeepalive", false)) {
-	if (*persistent_keepalive_opt == 0)
+	const auto& str = p->as_string();
+	payload.description = str;
+  }
+
+  if (const auto* p = jobj.if_contains(
+          field_name = JsonUtils::jsonKey<&UpdatePeerPayload::persistent_keepalive>())) {
+	if (!p->is_int64())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& i = p->as_int64();
+	if (i <= 0 || i > std::numeric_limits<uint16_t>::max())
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PERSISTENT_KEEPALIVE);
-	persistent_keepalive = *persistent_keepalive_opt;
+	payload.persistent_keepalive = i;
   }
 
-  if (auto allowedips_arr =
-          JsonExtensions::get_optional_field<json::array>(j, "addAllowedIps", false)) {
-	add_allowedips.emplace();
-	add_allowedips->reserve(allowedips_arr->size());
-	for (const auto& ip_val : *allowedips_arr) {
-	  auto ip = ip_val.get_string();
+  if (const auto* p =
+          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::add_allowedips>())) {
+	if (!p->is_array())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& arr = p->as_array();
+	payload.add_allowedips.emplace();
+	payload.add_allowedips->reserve(arr.size());
+	for (const auto& ip_val : arr) {
+	  if (!ip_val.is_string())
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+	  const auto& ip = ip_val.as_string();
 	  if (!WgAllowedIP::validate(ip.c_str()))
 		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ADD_ALLOWEDIP);
-	  add_allowedips->push_back(ip.c_str());
+	  payload.add_allowedips->push_back(ip.c_str());
 	}
   }
 
-  if (auto allowedips_arr =
-          JsonExtensions::get_optional_field<json::array>(j, "removeAllowedIps", false)) {
-	remove_allowedips.emplace();
-	remove_allowedips->reserve(allowedips_arr->size());
-	for (const auto& ip_val : *allowedips_arr) {
-	  auto ip = ip_val.get_string();
-	  if (!WgAllowedIP::validate(ip.c_str()))
-		throw EndpointInvalidArgument(ServerErrorCode::INVALID_REMOVE_ALLOWEDIP);
-	  remove_allowedips->push_back(ip.c_str());
-	}
-  }
+  return payload;
 }
-
 }  // namespace WgForge
 
 #endif  // WGFORGE_UPDATE_PEER_REQUEST_IMPL_HPP

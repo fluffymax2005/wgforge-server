@@ -115,7 +115,7 @@ CreatePeerResponse PeerApi::create(const CreatePeerRequest& req) {
   u.set_path("/peer");
   http_req.target = u.buffer();
 
-  http_req.body = json::serialize(json::value_from(req));
+  http_req.body = json::serialize(json::value_from(static_cast<const CreatePeerPayload&>(req)));
 
   auto res = sender_->send(http_req);
   if (res.status == static_cast<int>(http::status::bad_request))
@@ -138,7 +138,7 @@ void PeerApi::update(const UpdatePeerRequest& req) {
   u.params().set("publicKey", req.public_key);
   http_req.target = u.path();
 
-  http_req.body = json::serialize(json::value_from(req));
+  http_req.body = json::serialize(json::value_from(static_cast<const UpdatePeerPayload&>(req)));
 
   auto res = sender_->send(http_req);
   if (res.status == static_cast<int>(http::status::bad_request))

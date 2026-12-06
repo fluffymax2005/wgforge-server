@@ -81,8 +81,9 @@ void WireguardInterfaceController::updateConfig(RequestConstRef req, ResponseRef
 
   std::exception_ptr ep;
   try {
-	auto j = json::parse(req.body()).as_object();
-	iface_service_->updateConfig(j);
+	auto j = json::parse(req.body());
+	auto req = json::value_to<InterfaceUpdateRequest>(j);
+	iface_service_->updateConfig(req);
 
 	logger_->warn("Wireguard config update succeeded");
 

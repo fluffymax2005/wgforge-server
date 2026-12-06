@@ -30,6 +30,13 @@
 
 namespace WgForge {
 
+/**
+ * @Note Mandatory message containment:
+ * 1. If <TT>EndpointInvalidArgument::code_ == ServerErrorCode::INVALID_ARGUMENT_TYPE</TT> - name of key.
+ *
+ * @example
+ * 1. "allowedIps": 123. Must be array but integer. Message should be "allowedIps".
+ */
 class EndpointInvalidArgument : public std::invalid_argument {
 public:
   EndpointInvalidArgument(ServerErrorCode code, std::string msg = "")
