@@ -386,6 +386,18 @@ paths:
             schema:
               type: object
               properties:
+                status:
+                  type: ["string", "integer"]
+                  description: String or integer representation of status. Avaialble string and integer values are specified one by one. String variants are case insensitive.
+                  nullable: true
+                  enum:
+                    - "Active"
+                    - 0
+                    - "Suspended"
+                    - 1
+                    - "Revoked"
+                    - 2
+                    - "Archived"                
                 presharedKey:
                   type: string
                   description: New Base64 preshared key to assign
