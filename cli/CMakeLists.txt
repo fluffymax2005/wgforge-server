@@ -31,11 +31,8 @@ if(POLICY CMP0167)
 endif()
 
 find_package(CLI11 CONFIG REQUIRED)
-find_package(wgcpp REQUIRED)
-find_package(Boost 1.83 REQUIRED COMPONENTS url json CONFIG)
-
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(LIBSSH REQUIRED IMPORTED_TARGET libssh)
+find_package(Boost 1.83 REQUIRED COMPONENTS url CONFIG)
+find_package(libssh CONFIG REQUIRED)
 
 add_executable(${WGFORGE_CLI_NAME}
     entrypoint/main.cpp
@@ -71,11 +68,9 @@ target_link_libraries(${WGFORGE_CLI_NAME}
         wgforge-core
         CLI11::CLI11
         wgforge-contracts
-        wgcpp
         Boost::url
-        Boost::json
         Boost.DI
-        PkgConfig::LIBSSH
+        ssh
 )
 
 target_include_directories(${WGFORGE_CLI_NAME}

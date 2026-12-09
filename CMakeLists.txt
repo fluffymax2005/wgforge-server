@@ -8,6 +8,13 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(LIBS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libs)
 
+# Setup ENV vars for libs package manager
+if (NOT DEFINED ENV{VCPKG_ROOT})
+    message(FATAL_ERROR "Environment variable \"VCPKG_ROOT\" not defined. Possible solution: clone vcpkg from official GitHub repository, install it then assign \"VCPKG_ROOT\" to clone repo directory")
+endif()
+
+set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "vcpkg toolchain")
+
 option(DOCKER_BUILD "Building inside Docker" OFF)
 option(WGFORGE_HTTP_TESTS_ONLY "Build only the isolated daemon HTTP tests" OFF)
 if(WGFORGE_HTTP_TESTS_ONLY)

@@ -28,15 +28,29 @@ if(POLICY CMP0167)
     cmake_policy(SET CMP0167 OLD)
 endif()
 
-# External libs
-find_package(Boost 1.83 REQUIRED COMPONENTS url json describe CONFIG)
-find_package(wgcpp REQUIRED)
+# Boost
+find_package(Boost 1.83 REQUIRED COMPONENTS json describe CONFIG)
 
 # ODB
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(ODB_CORE REQUIRED IMPORTED_TARGET libodb)
 pkg_check_modules(ODB_SQLITE REQUIRED IMPORTED_TARGET libodb-sqlite)
 find_program(ODB_EXECUTABLE odb REQUIRED)
+
+# Linux only libraries
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Self written lib
+    find_package(wgcpp REQUIRED)
+
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(${CORE_NAME}_LINUX_DEPS REQUIRED IMPORTED_TARGET
+        libnl-3.0
+        libeconf
+    )
+
+    set(ODB_EXTRA_INCLUDES "${${CORE_NAME}_LINUX_DEPS_INCLUDE_DIRS}")
+    list(TRANSFORM ODB_EXTRA_INCLUDES PREPEND "-I")
+endif()
 
 set(ODB_GENERATED_SOURCES_DIR "${CMAKE_CURRENT_BINARY_DIR}/entities/generated")
 
@@ -63,6 +77,8 @@ foreach(HEADER ${ENTITIES_HEADERS})
             -d sqlite
             --std c++23
             -x ${CMAKE_CXX_COMPILER}
+            ${ODB_EXTRA_INCLUDES}
+            -I${CMAKE_CURRENT_SOURCE_DIR}/entities
             --generate-schema
             --generate-query
             --schema-format embedded
@@ -79,13 +95,24 @@ endforeach()
 
 add_library(${CORE_NAME}
     STATIC
-        src/config_error_handler.cpp
-        src/config_manager.cpp
-        src/subnetscanner.cpp
-        src/inetutils.cpp
-
         ${ODB_GENERATED_SOURCES}
 )
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(${CORE_NAME}
+        PRIVATE
+            src/config_error_handler.cpp
+            src/config_manager.cpp
+            src/subnetscanner.cpp
+            src/inetutils.cpp
+    )
+
+    target_link_libraries(${CORE_NAME}
+        PUBLIC
+            PkgConfig::${CORE_NAME}_LINUX_DEPS
+            wgcpp
+    )
+endif()
 
 target_include_directories(${CORE_NAME}
     PUBLIC
@@ -94,14 +121,16 @@ target_include_directories(${CORE_NAME}
         ${ODB_GENERATED_SOURCES_DIR}
 )
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_include_directories(${CORE_NAME} PRIVATE /usr/include/libnl3/)
-endif()
-
 target_link_libraries(${CORE_NAME}
     PUBLIC
        PkgConfig::ODB_CORE
        PkgConfig::ODB_SQLITE
-       econf
-       wgcpp
+
+       Boost::json
+       Boost::describe
+
+
 )
+
+
+

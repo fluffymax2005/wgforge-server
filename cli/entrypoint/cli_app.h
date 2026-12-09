@@ -23,9 +23,9 @@
 #ifndef WGFORGE_CLI_APP_H
 #define WGFORGE_CLI_APP_H
 
+#include <CLI/CLI.hpp>
 #include <ostream>
 
-#include "CLI/CLI.hpp"
 #include "cli_controller.h"
 
 namespace WgForge {

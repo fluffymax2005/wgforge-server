@@ -38,10 +38,22 @@ if(WGFORGE_HTTP_TESTS_ONLY)
     return()
 endif()
 
-find_package(Boost 1.83 REQUIRED COMPONENTS url json CONFIG)
+# Deps
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(${WGFORGE_SERVER_NAME}_DEPS REQUIRED IMPORTED_TARGET
+    fmt
+    spdlog
+    libcurl
+    libnl-3.0
+    libnl-route-3.0
+    libeconf
+)
+
+# Custom self written library
 find_package(wgcpp REQUIRED)
-find_package(fmt REQUIRED)
-find_package(spdlog REQUIRED)
+
+# Boost
+find_package(Boost 1.83 REQUIRED COMPONENTS json url describe CONFIG)
 
 include(GNUInstallDirs)
 
@@ -79,7 +91,6 @@ target_include_directories(${WGFORGE_SERVER_NAME}
         controllers/
         dto/
         services/
-        /usr/include/libnl3/
 )
 
 # Locales
@@ -98,19 +109,17 @@ endif()
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
-        Boost::boost
-        Boost::json
+        PkgConfig::${WGFORGE_SERVER_NAME}_DEPS
+
         Boost::url
+        Boost::json
+        Boost::describe
         Boost.DI
+
         wgcpp
-        econf
-        nl-3
-        nl-route-3
+
         wgforge-core
         wgforge-contracts
-        curl
-        fmt::fmt
-        spdlog
 )
 
 target_compile_definitions(${WGFORGE_SERVER_NAME}

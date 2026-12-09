@@ -22,9 +22,11 @@
 
 #include "inetutils.h"
 
+#include <netlink/cache.h>
 #include <netlink/netlink.h>
 #include <netlink/route/addr.h>
 #include <netlink/route/link.h>
+#include <netlink/socket.h>
 
 #include <cstring>
 #include <format>

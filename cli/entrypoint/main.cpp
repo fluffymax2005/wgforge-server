@@ -21,7 +21,6 @@
  */
 
 #include <boost/di.hpp>
-#include <CLI/CLI.hpp>
 #include <iostream>
 
 #include "boost_beast_http_sender.h"

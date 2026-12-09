@@ -23,6 +23,8 @@
 #ifndef WGFORGE_PEER_MANAGER_H
 #define WGFORGE_PEER_MANAGER_H
 
+#include <memory>
+
 #include "ipeerapi.h"
 #include "ipeermanager.h"
 

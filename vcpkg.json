@@ -1,0 +1,13 @@
+{
+  "name": "wgforge",
+  "version-string": "1.0.0",
+  "dependencies": [
+    "boost-describe",
+    "boost-json",
+    "boost-url",
+    "cli11",
+    "curl",
+    "fmt",
+    "spdlog"
+  ]
+}
