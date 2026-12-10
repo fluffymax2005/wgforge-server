@@ -90,7 +90,7 @@ struct Peer {
 BOOST_DESCRIBE_ENUM(Peer::Status, Active, Suspended, Revoked, Archived)
 BOOST_DESCRIBE_STRUCT(Peer, (),
                       (id, public_key, preshared_key, status, tunnel_address, persistent_keepalive,
-                       description, expires_at, created_at, updated_at, deleted_at))
+                       description, expires_at, created_at, updated_at, deleted_at, allowed_ips))
 
 #endif
 
