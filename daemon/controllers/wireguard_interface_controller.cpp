@@ -81,7 +81,12 @@ void WireguardInterfaceController::updateConfig(RequestConstRef req, ResponseRef
 
   std::exception_ptr ep;
   try {
-	auto j = json::parse(req.body());
+	boost::system::error_code ec;
+	auto j = json::parse(req.body(), ec);
+	if (ec) {
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_JSON_PAYLOAD);
+	}
+
 	auto req = json::value_to<InterfaceUpdateRequest>(j);
 	iface_service_->updateConfig(req);
 

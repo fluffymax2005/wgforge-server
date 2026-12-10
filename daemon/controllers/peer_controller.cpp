@@ -144,7 +144,11 @@ void PeerController::createPeer(RequestConstRef req, ResponseRef res) {
 
   std::exception_ptr ep;
   try {
-	auto j = json::parse(req.body());
+	boost::system::error_code ec;
+	auto j = json::parse(req.body(), ec);
+	if (ec)
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_JSON_PAYLOAD);
+
 	auto record = peer_service_->createPeerAsync(json::value_to<CreatePeerRequest>(j)).get();
 
 	logger_->info(std::format("Created peer. Public key: {}", record.public_key));
@@ -238,7 +242,12 @@ void PeerController::updatePeer(RequestConstRef req, ResponseRef res) {
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_PUBLIC_KEY);
 	}
 
-	auto j = json::parse(req.body());
+	boost::system::error_code ec;
+	auto j = json::parse(req.body(), ec);
+	if (ec) {
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_JSON_PAYLOAD);
+	}
+	
 	auto payload = json::value_to<UpdatePeerPayload>(j);
 	payload.public_key = std::move(public_key);
 
@@ -336,7 +345,7 @@ void PeerController::getPeersConfig(RequestConstRef req, ResponseRef res) {
 	std::string public_endpoint;
 	auto endp_it = params.find("publicEndpoint");
 	if (endp_it != params.end()) {
-	  public_endpoint = endp_it->value.data();
+	  public_endpoint = boost::urls::decode(endp_it->value).value();
 	}
 
 	json::object j;
