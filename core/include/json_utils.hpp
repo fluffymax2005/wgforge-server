@@ -23,9 +23,14 @@
 #ifndef WGFORGE_JSON_UTILS_HPP
 #define WGFORGE_JSON_UTILS_HPP
 
+#include <boost/describe.hpp>
 #include <boost/json.hpp>
+#include <boost/mp11/algorithm.hpp>
 #include <cctype>
+#include <concepts>
 #include <format>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <type_traits>
 
@@ -99,10 +104,22 @@ struct member_traits<Type Class::*> {
 };
 
 /**
+ * Type alias for JSON key strategy function
+ */
+using JsonKeyStrategyFn = std::string(*)(std::string_view);
+
+/**
+ * Concept for JSON key strategy
+ */
+template<auto Strategy = snakeToCamel>
+concept JsonKeyStrategy = std::same_as<decltype(Strategy), JsonKeyStrategyFn>;
+
+/**
  * Extract camelCase JSON key for structure field pointer
  * @retval string representation of field
  */
 template<auto MemberPtr, auto Strategy = snakeToCamel>
+  requires JsonKeyStrategy<Strategy>
 inline const std::string& jsonKey() {
   static const std::string key = [] {
 	using Class = typename member_traits<decltype(MemberPtr)>::class_type;
@@ -111,7 +128,7 @@ inline const std::string& jsonKey() {
 	std::string raw_name;
 
 	boost::mp11::mp_for_each<Members>([&](auto D) {
-	  if constexpr (std::is_same_v<decltype(D.pointer), decltype(MemberPtr)>) {
+	  if constexpr (std::is_same_v<std::remove_cv_t<decltype(D.pointer)>, std::remove_cv_t<decltype(MemberPtr)>>) {
 		if (D.pointer == MemberPtr)
 		  raw_name = D.name;
 	  }
@@ -129,13 +146,14 @@ inline const std::string& jsonKey() {
 /**
  * Universal serialization into Boost.Json value (C++ struct -> JSON)
  */
-template<typename T, typename = std::enable_if_t<describe::has_describe_members<T>::value>>
+template<typename T, auto Strategy = snakeToCamel>
+  requires describe::has_describe_members<T>::value && JsonKeyStrategy<Strategy>
 void tag_invoke(json::value_from_tag, json::value& jv, const T& obj) {
   auto& jobj = jv.emplace_object();
 
   // Iterate over all obj's structure described by BOOST_DESCRIBE
   boost::mp11::mp_for_each<describe::describe_members<T, describe::mod_public>>([&](auto D) {
-	auto key = snakeToCamel(D.name);
+	auto key = Strategy(D.name);
 	const auto& val = obj.*D.pointer;
 
 	// If field is std::optional and .empty() then does nothing
@@ -152,19 +170,20 @@ void tag_invoke(json::value_from_tag, json::value& jv, const T& obj) {
  * Universal deserialization from Boost.Json value (JSON -> C++ struct)
  * @throw boost::system::system_error if either field validation failed according type or obligating field is missing. Throws if jv is not malformed JSON object
  */
-template<typename T, typename = std::enable_if_t<describe::has_describe_members<T>::value>>
+template<typename T, auto Strategy = snakeToCamel>
+  requires describe::has_describe_members<T>::value && JsonKeyStrategy<Strategy>
 T tag_invoke(json::value_to_tag<T>, const json::value& jv) {
   const auto& jobj = jv.as_object();
   T obj{};
 
   boost::mp11::mp_for_each<describe::describe_members<T, describe::mod_public>>([&](auto D) {
-	auto key = snakeToCamel(D.name);
+	auto key = Strategy(D.name);
 	using MemberType = std::decay_t<decltype(obj.*D.pointer)>;
 
 	if (const auto* p = jobj.if_contains(key)) {
 	  // Json contains requeted field. Serialize and validate
 	  if constexpr (is_optional_v<MemberType>) {
-		if (p->is_null)
+		if (p->is_null())
 		  obj.*D.pointer = std::nullopt;
 		else
 		  obj.*D.pointer = json::value_to<typename MemberType::value_type>(*p);
@@ -182,6 +201,7 @@ T tag_invoke(json::value_to_tag<T>, const json::value& jv) {
 	  }
 	}
   });
+  return obj;
 }
 
 /**

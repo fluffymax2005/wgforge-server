@@ -33,6 +33,8 @@
 #include <wginterface.hpp>
 #include <wgprivatekey.hpp>
 
+#include "json_utils.hpp"
+
 // Some cli option should be ignores for Windows Family
 #if defined(_WIN32) || defined(_WIN64)
   #define WGFORGE_CLI_WINDOWS
@@ -98,6 +100,18 @@ using WgPublicKey = WgPublicKey<WGFORGE_THREAD_SAFETY>;
 using WgPresharedKey = WgPresharedKey<WGFORGE_THREAD_SAFETY>;
 using WgAllowedIP = WgAllowedIP<WGFORGE_THREAD_SAFETY>;
 using WgEndpoint = WgEndpoint<WGFORGE_THREAD_SAFETY>;
+
+template<typename T>
+  requires boost::describe::has_describe_members<T>::value
+void tag_invoke(boost::json::value_from_tag tag, boost::json::value& jv, const T& obj) {
+  JsonUtils::tag_invoke<T, JsonUtils::snakeToCamel>(tag, jv, obj);
+}
+
+template<typename T>
+  requires boost::describe::has_describe_members<T>::value
+T tag_invoke(boost::json::value_to_tag<T> tag, const boost::json::value& jv) {
+  return JsonUtils::tag_invoke<T, JsonUtils::snakeToCamel>(tag, jv);
+}
 
 }  // namespace WgForge
 
