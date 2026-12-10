@@ -338,7 +338,7 @@ paths:
                 required:
                   - publicKey
                   - privateKey
-                  - cidr
+                  - tunnelAddress
                 properties:
                   publicKey:
                     type: string
@@ -352,7 +352,7 @@ paths:
                     type: string
                     description: Generated preshared key (only present if generatePresharedKey was true)
                     example: "KUX1p8mL7ZzZUq8aYqeLnDbf/nlLRpmsZaWiFjPS0l4="
-                  cidr:
+                  tunnelAddress:
                     type: string
                     description: Allocated tunnel IP address for the client (using /32)
                     example: "10.0.0.2/32"
