@@ -38,20 +38,20 @@ struct UpdatePeerPayload {
   std::optional<Peer::Status> status;
   std::optional<std::string> description;
   std::optional<uint16_t> persistent_keepalive;
-  std::optional<std::vector<std::string>> add_allowedips;
-  std::optional<std::vector<std::string>> remove_allowedips;
+  std::optional<std::vector<std::string>> add_allowed_ips;
+  std::optional<std::vector<std::string>> remove_allowed_ips;
   std::optional<std::string> expires_at;
 
   [[nodiscard("Peer update necessity should not be ignored")]]
   virtual bool requiresQuery() const noexcept {
-	return preshared_key || status || description || persistent_keepalive || add_allowedips ||
-	       remove_allowedips || expires_at;
+	return preshared_key || status || description || persistent_keepalive || add_allowed_ips ||
+	       remove_allowed_ips || expires_at;
   }
 };
 
 BOOST_DESCRIBE_STRUCT(UpdatePeerPayload, (),
                       (public_key, preshared_key, status, description, persistent_keepalive,
-                       add_allowedips, remove_allowedips, expires_at))
+                       add_allowed_ips, remove_allowed_ips, expires_at))
 
 struct UpdatePeerRequest : UpdatePeerPayload {
   std::optional<std::string> endpoint;
@@ -62,7 +62,7 @@ struct UpdatePeerRequest : UpdatePeerPayload {
   [[nodiscard("Peer update necessity should not be ignored")]]
   bool requiresQuery() const noexcept override {
 	return endpoint || iface || preshared_key || status || description || persistent_keepalive ||
-	       add_allowedips || remove_allowedips || expires_at;
+	       add_allowed_ips || remove_allowed_ips || expires_at;
   }
 };
 
