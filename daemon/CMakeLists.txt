@@ -47,6 +47,7 @@ pkg_check_modules(${WGFORGE_SERVER_NAME}_DEPS REQUIRED IMPORTED_TARGET
     libnl-3.0
     libnl-route-3.0
     libeconf
+    catch2
 )
 
 # Custom self written library
