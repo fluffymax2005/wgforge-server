@@ -79,13 +79,13 @@ inline InterfaceUpdateRequest tag_invoke(json::value_to_tag<InterfaceUpdateReque
 
   if (const auto* p = jobj.if_contains(
           (field_name = JsonUtils::jsonKey<&InterfaceUpdateRequest::listen_port>()))) {
-	if (!p->is_string())
+	if (!p->is_int64())
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
 
-	const auto& str = p->as_string();
-	if (!WgAllowedIP::validate(str.c_str()))
+	const auto& i = p->as_int64();
+	if (i < 0 || i > std::numeric_limits<in_port_t>::max())
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_LISTEN_ADDRESS);
-	req.address = str;
+	req.listen_port = i;
   }
 
   return req;

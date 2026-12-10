@@ -96,20 +96,38 @@ inline UpdatePeerPayload tag_invoke(json::value_to_tag<UpdatePeerPayload>,
   }
 
   if (const auto* p =
-          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::add_allowedips>())) {
+          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::add_allowed_ips>())) {
 	if (!p->is_array())
 	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
 
 	const auto& arr = p->as_array();
-	payload.add_allowedips.emplace();
-	payload.add_allowedips->reserve(arr.size());
+	payload.add_allowed_ips.emplace();
+	payload.add_allowed_ips->reserve(arr.size());
 	for (const auto& ip_val : arr) {
 	  if (!ip_val.is_string())
 		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
 	  const auto& ip = ip_val.as_string();
 	  if (!WgAllowedIP::validate(ip.c_str()))
 		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ADD_ALLOWEDIP);
-	  payload.add_allowedips->push_back(ip.c_str());
+	  payload.add_allowed_ips->push_back(ip.c_str());
+	}
+  }
+
+  if (const auto* p =
+          jobj.if_contains(field_name = JsonUtils::jsonKey<&UpdatePeerPayload::remove_allowed_ips>())) {
+	if (!p->is_array())
+	  throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+
+	const auto& arr = p->as_array();
+	payload.remove_allowed_ips.emplace();
+	payload.remove_allowed_ips->reserve(arr.size());
+	for (const auto& ip_val : arr) {
+	  if (!ip_val.is_string())
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_ARGUMENT_TYPE, field_name.data());
+	  const auto& ip = ip_val.as_string();
+	  if (!WgAllowedIP::validate(ip.c_str()))
+		throw EndpointInvalidArgument(ServerErrorCode::INVALID_REMOVE_ALLOWEDIP);
+	  payload.remove_allowed_ips->push_back(ip.c_str());
 	}
   }
 
