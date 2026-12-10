@@ -1,16 +1,20 @@
 # Gitignore
 
 # Ignore directories
-**/build/
-**/debug/
-**/release/
-**/html/
-**latex/
-**pdf/
-**.qtcreator/
-**.vscode/
-**generated/
-**.idea/
+**/build
+**/debug
+**/release
+**/html
+**latex
+**pdf
+**.qtcreator
+**.vscode
+**generated
+**.idea
+**.cache
+**.report-build
+**build-root
+**support
 
 # Ignore file extensions
 *.o
@@ -21,3 +25,4 @@
 
 # Ignore specific files
 **compile_commands.json
+**CMakeUserPresets.json
